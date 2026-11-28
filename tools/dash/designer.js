@@ -58,27 +58,125 @@ function designDraw(el, m, D, H){
   el._k = null; el._key = null;
   let box = el.querySelector(":scope > .dz");
   if (!box){ el.innerHTML = '<div class="dz"></div>'; box = el.firstChild; el.classList.add("dzhost"); }
-  const P = m.parts(), seen = new Set(), fitOff = !!el.closest("#edfocus"), W = el.clientWidth;
+  const P = m.parts(), seen = new Set(), fitOff = !!el.closest("#edfocus"), W = el.clientWidth, vis = [];
+  let dirty = box._fitOff !== fitOff || box._fitWidth !== W || box._fitGen !== FITGEN;
   for (const p of P){
     const o = D.parts[p.id] || {}; seen.add(p.id);
     let n = box.querySelector(':scope > [data-part="' + p.id + '"]');
-    if (!n){ n = document.createElement("div"); n.className = "dzp"; n.dataset.part = p.id; box.appendChild(n); }
+    if (!n){ n = document.createElement("div"); n.className = "dzp"; n.dataset.part = p.id; box.appendChild(n); dirty = true; }
     const html = o.noemoji ? stripEmoji(p.html) : LOOK.plain || LOOK.swaps.length ? lookText(p.html) : p.html, hide = !!o.hide || !html || o.x == null;
+    if (n.hidden !== hide) dirty = true;
     n.hidden = hide; if (hide) continue;
-    if (n._h !== html){ n._h = html; n.innerHTML = html; }
+    if (n._h !== html){ n._h = html; n.innerHTML = html; dirty = true; }
     // a part's own color, unless the theme wins over tile colors (the accent follows the theme anyway; while designing you still see yours)
     const c = o.c && (!THEMEV.themeWins || fitOff || o.c === "var(--accent)") ? o.c : p.big ? "var(--big,var(--fg))" : "";
     const css = "left:" + o.x + "%;top:" + (o.y * H / 100).toFixed(1) + "px;font-size:" + ((o.s || 8) * H / 100 * ts).toFixed(1) + "px;font-weight:" + (o.w || 400) +
       ";transform:translateX(" + (o.a === "r" ? "-100%" : o.a === "c" ? "-50%" : "0") + ")" + (c ? ";color:" + c : "") +
-      ";font-family:" + (FONTS[o.f] || o.ff || "inherit") + (o.tt ? ";text-transform:" + o.tt : "") + (o.ls ? ";letter-spacing:" + o.ls + "em" : "") + (o.it ? ";font-style:italic" : "");
-    if (n._css !== css || n._fit !== html || n._fitWidth !== W){
+      ";font-family:" + (FONTS[o.f] || o.ff || "inherit") + (o.tt ? ";text-transform:" + o.tt : "") +
+      (o.ls ? ";letter-spacing:" + o.ls + "em" + (o.ls < 0 ? ";padding-right:" + (-o.ls).toFixed(3) + "em" : "") : "") + (o.it ? ";font-style:italic" : "");
+    if (n._css !== css || n._fit !== html || n._fitWidth !== W) dirty = true;
+    vis.push({n, o, p, css, html});
+  }
+  [...box.children].forEach(n => { if (!seen.has(n.dataset.part) && !n.hidden){ n.hidden = true; dirty = true; } });
+  if (dirty){
+    box._fitOff = fitOff; box._fitWidth = W; box._fitGen = FITGEN;
+    for (const v of vis){
+      const {n, o, css, html} = v;
       n._css = css; n._fit = html; n._fitWidth = W; n.style.cssText = css;
       // on the screen (not while designing), text that came out longer than planned shrinks to stay inside the tile
       if (!fitOff){ const xp = o.x / 100 * W, w = n.offsetWidth, room = o.a === "r" ? xp : o.a === "c" ? 2 * Math.min(xp, W - xp) : W - xp;
         if (W && w > room && room > 20) n.style.fontSize = (parseFloat(n.style.fontSize) * room / w * .97).toFixed(1) + "px"; }
     }
+    if (!fitOff) designFitParts(vis, W);
   }
-  [...box.children].forEach(n => { if (!seen.has(n.dataset.part)) n.hidden = true; });
+}
+// Keep parts on the same horizontal band from overlapping when live text grows (such as "Clear" -> "Partly cloudy" beside the temperature)
+function designFitParts(vis, W){
+  if (!W || W < 60 || vis.length < 2) return;
+  const GAP = Math.max(8, Math.round(W * .015));
+  const items = vis.map(({n, o, p}) => {
+    const a = o.a || "l", xp = o.x / 100 * W, w = n.offsetWidth, h = n.offsetHeight;
+    const top = n.offsetTop, left = a === "r" ? xp - w : a === "c" ? xp - w / 2 : xp;
+    return {n, o, a, xp, w, h, top, bottom:top + h, left, right:left + w, pri:p.big ? 2 : p.icon ? 1 : 0, fs:parseFloat(n.style.fontSize) || 16};
+  }).filter(it => it.w > 0 && it.h > 0);
+  if (items.length < 2) return;
+  const sameRow = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.h, b.h) * .25;
+  const place = (it, left) => {
+    const xp = it.a === "r" ? left + it.w : it.a === "c" ? left + it.w / 2 : left;
+    it.n.style.left = xp.toFixed(1) + "px";
+    it.left = left; it.right = left + it.w;
+  };
+  const shrink = (it, targetW) => {
+    const fs = Math.max(10, it.fs * targetW / it.w * .97);
+    it.n.style.fontSize = fs.toFixed(1) + "px";
+    it.fs = fs; it.w = it.n.offsetWidth; it.h = it.n.offsetHeight; it.bottom = it.top + it.h;
+  };
+  const fitSpan = (it, minL, maxR) => {
+    const avail = maxR - minL;
+    if (avail <= 20) return;
+    if (it.w > avail) shrink(it, avail);
+    let left = it.left;
+    if (left < minL) left = minL;
+    if (left + it.w > maxR) left = Math.max(minL, maxR - it.w);
+    place(it, left);
+  };
+  // Pass 1: lower-priority parts (icon against big temp, then text against big temp/icon) yield to higher-priority walls on the same row
+  for (const pri of [1, 0]){
+    for (const it of items){
+      if (it.pri !== pri) continue;
+      let minL = 0, maxR = W, hit = false;
+      for (const wall of items){
+        if (wall === it || wall.pri <= pri || !sameRow(it, wall)) continue;
+        if (wall.xp < it.xp - 2){
+          minL = Math.max(minL, wall.right + GAP);
+          if (it.left < wall.right + GAP) hit = true;
+        } else if (wall.xp > it.xp + 2){
+          maxR = Math.min(maxR, wall.left - GAP);
+          if (it.right + GAP > wall.left) hit = true;
+        }
+      }
+      if (hit) fitSpan(it, minL, maxR);
+    }
+  }
+  // Pass 2: equal-priority text parts on the same row (e.g. sunrise/sunset & moon, or Compact conditions/high-low/air)
+  const peers = items.filter(it => it.pri === 0).sort((a, b) => a.xp - b.xp);
+  for (let i = 0; i < peers.length; i++){
+    for (let j = i + 1; j < peers.length; j++){
+      const A = peers[i], B = peers[j];
+      if (B.xp - A.xp <= 2 || !sameRow(A, B) || A.right + GAP <= B.left) continue;
+      let minL = 0, maxR = W;
+      for (const w of items){
+        if (w === A || w === B) continue;
+        if (w.pri > 0 && sameRow(A, w) && w.xp < A.xp - 2) minL = Math.max(minL, w.right + GAP);
+        if (w.pri > 0 && sameRow(B, w) && w.xp > B.xp + 2) maxR = Math.min(maxR, w.left - GAP);
+      }
+      for (let k = 0; k < i; k++){
+        const L = peers[k];
+        if (sameRow(A, L) && L.xp < A.xp - 2) minL = Math.max(minL, L.right + GAP);
+      }
+      const need = A.right + GAP - B.left;
+      const slackL = Math.max(0, A.left - minL), slackR = Math.max(0, maxR - B.right);
+      if (slackL + slackR >= need){
+        if (A.a === "r" && B.a === "r"){
+          const dl = Math.min(need, slackL), dr = need - dl;
+          if (dl) place(A, A.left - dl);
+          if (dr) place(B, B.left + dr);
+        } else {
+          const dr = Math.min(need, slackR), dl = need - dr;
+          if (dr) place(B, B.left + dr);
+          if (dl) place(A, A.left - dl);
+        }
+      } else {
+        const avail = maxR - minL - GAP;
+        if (avail > 40){
+          const k = avail / (A.w + B.w);
+          shrink(A, A.w * k); shrink(B, B.w * k);
+          place(A, minL);
+          place(B, Math.min(maxR - B.w, A.right + GAP));
+        }
+      }
+    }
+  }
 }
 const hexOf = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ""); if (!m) return c || "";
   const h = "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join(""); return m[4] != null && +m[4] < 1 ? c : h; };
@@ -99,8 +197,10 @@ function designFromPreset(m, style){
     const n = tmp.querySelector('[data-part="' + p.id + '"]');
     if (!n || !n.getClientRects().length || !n.textContent.trim()){ out[p.id] = {hide:true, x:a === "r" ? 92 : a === "c" ? 50 : 6, y:Math.min(85, y0 += 10), s:8, a}; continue; }
     const r = n.getBoundingClientRect(), cs = getComputedStyle(n), fs = parseFloat(cs.fontSize) || 16;
-    const x = a === "l" ? r.left - R.left : a === "r" ? r.right - R.left : (r.left + r.right) / 2 - R.left;
-    const sz = +(fs * z / H * 100).toFixed(2), o = {x:+(x / W * 100).toFixed(1), y:+Math.min((r.top - R.top) / H * 100, 100 - sz).toFixed(1), s:sz, a, c:hexOf(cs.color), w:+cs.fontWeight || 400, ff:cs.fontFamily};
+    // anchor each part to the edge it was actually aligned to in the style (so left-aligned conditions beside the temperature grow right, not back over it)
+    const ta = cs.textAlign, pa = ta === "left" || ta === "start" ? "l" : ta === "right" || ta === "end" ? "r" : ta === "center" ? "c" : a;
+    const x = pa === "l" ? r.left - R.left : pa === "r" ? r.right - R.left : (r.left + r.right) / 2 - R.left;
+    const sz = +(fs * z / H * 100).toFixed(2), o = {x:+(x / W * 100).toFixed(1), y:+Math.min((r.top - R.top) / H * 100, 100 - sz).toFixed(1), s:sz, a:pa, c:hexOf(cs.color), w:+cs.fontWeight || 400, ff:cs.fontFamily};
     if (cs.textTransform && cs.textTransform !== "none") o.tt = cs.textTransform;
     if (parseFloat(cs.letterSpacing)) o.ls = +(parseFloat(cs.letterSpacing) / fs).toFixed(3);
     if (cs.fontStyle === "italic") o.it = true;

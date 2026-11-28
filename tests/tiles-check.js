@@ -196,9 +196,62 @@ async function main() {
     await until(() => rp.locator('[data-mod="t_clk"] [data-part="time"], [data-mod="t_clk"] .time').first().isVisible(), "short clock time");
     const shortFs = await fontAt();
     assert.ok(shortFs >= tallFs * 0.9, `shortening clock box collapsed text: tall=${tallFs}px short=${shortFs}px`);
+
+    // 5. Weather tile designs: longer conditions ("Partly cloudy", "Snow showers") never overlap the temperature,
+    // both for designs started from a preset while weather is "Clear" and for saved designs with right-anchored conditions
+    const wxOverlap = await rp.evaluate(() => {
+      const m = MODULES.t_wx, el = MOUNTED.t_wx;
+      const problems = [];
+      const checkPair = (label, aId, bId) => {
+        const a = el.querySelector('[data-part="' + aId + '"]')?.getBoundingClientRect();
+        const b = el.querySelector('[data-part="' + bId + '"]')?.getBoundingClientRect();
+        const sr = el.getBoundingClientRect();
+        if (!a || !b) { problems.push(label + ": missing part"); return; }
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 0 && oy > 2) problems.push(`${label}: ${aId}/${bId} overlap ${Math.round(ox)}x${Math.round(oy)}`);
+        if (b.right > sr.right + 2 || b.left < sr.left - 2) problems.push(`${label}: ${bId} outside box`);
+      };
+      // a) New design started from Classic and Big temperature while weather is "Clear" (code 0)
+      for (const style of ["Classic", "Big temperature"]) {
+        STATE.wx.current.weather_code = 0; STATE.wx.current.temperature_2m = 50;
+        m.s.style = style; m.s.align = "Right"; m.s.design = null;
+        m.render(el); slotFit(el, m);
+        const d = designFromPreset(m, style);
+        if (d.parts.cond?.a !== "l") problems.push(`${style}: expected cond anchor "l", got ${d.parts.cond?.a}`);
+        const ref = "d_test_" + style;
+        designLib("weather").push({ id: ref, name: style, parts: d.parts });
+        m.s.design = { on: true, ref, name: style, parts: d.parts };
+        for (const code of [2, 85]) {
+          STATE.wx.current.weather_code = code;
+          m.render(el);
+          checkPair(`${style} code=${code}`, "temp", "cond");
+        }
+      }
+      // b) Existing saved design with right-anchored conditions next to the temperature
+      const legacy = {
+        icon: { x: 31, y: 12, s: 44, a: "r" },
+        temp: { x: 66, y: 4, s: 52, a: "r", w: 200 },
+        cond: { x: 86, y: 6, s: 17, a: "r", c: "#ffffff", w: 400 },
+        hilo: { x: 92, y: 27, s: 11, a: "r", w: 400 },
+        sun:  { x: 63, y: 62, s: 10, a: "r", w: 400 },
+        moon: { x: 93, y: 62, s: 10, a: "r", w: 400 }
+      };
+      designLib("weather").push({ id: "d_legacy_wx", name: "Legacy", parts: legacy });
+      m.s.design = { on: true, ref: "d_legacy_wx", name: "Legacy", parts: legacy };
+      for (const code of [0, 2, 85, 0]) {
+        STATE.wx.current.weather_code = code;
+        m.render(el);
+        checkPair(`legacy code=${code}`, "temp", "cond");
+        checkPair(`legacy code=${code}`, "sun", "moon");
+      }
+      return problems;
+    });
+    assert.deepEqual(wxOverlap, [], "weather design overlap:\n  " + wxOverlap.join("\n  "));
+
     assert.deepEqual(regErrors, []);
     await regCtx.close();
-    console.log("✓ portrait idle-box reflow keeps order and short clock boxes preserve text size");
+    console.log("✓ portrait idle-box reflow keeps order, short clock boxes preserve text size, and weather designs keep parts from overlapping");
   });
 }
 
