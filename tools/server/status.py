@@ -211,6 +211,7 @@ def _secrets():
     except Exception:
         pass
     out.update(saved_key_values())          # community tiles' API keys
+    out.update(screenwatch.reopen_secrets())
     return sorted(out, key=len, reverse=True)
 
 
@@ -334,7 +335,7 @@ def diagnostics_zip():
 
 
 # names used only inside functions: imported last, so these modules can use each other
-from server import bench, sandbox, snapshot  # noqa: E402
+from server import bench, sandbox, screenwatch, snapshot  # noqa: E402
 from server.config import CONFIG_PROBLEM, SERVER_START, config_load, lan_tiles  # noqa: E402
 from server.core import CAL_STATUS, CONSOLE, HERE, LOG, REPO, SCREEN, VERSION, WORK  # noqa: E402
 from server.feeds.meals import MEAL_STATUS  # noqa: E402

@@ -163,6 +163,50 @@ async function screenSave(size, select){
 }
 // the screen this page is on, as landscape "WxH" (a turned dashboard swaps what the page sees)
 const thisScreen = () => (displayMode === "left" || displayMode === "right" ? innerHeight + "x" + innerWidth : innerWidth + "x" + innerHeight);
+let REOPEN = {enabled:false, urlSet:false, host:"", method:"GET", cooldown:15, quiet:false, quietFrom:23, quietTo:7, lastAt:0, lastOk:null, lastStatus:null, lastError:""};
+function reopenForm(){
+  const on = $("reopen-on"), q = $("reopen-quiet");
+  return {
+    enabled: !!(on && on.classList.contains("on")),
+    url: ($("reopen-url") ? $("reopen-url").value : "").trim(),
+    method: $("reopen-method") ? $("reopen-method").value : REOPEN.method,
+    cooldown: $("reopen-cooldown") ? parseInt($("reopen-cooldown").value, 10) : REOPEN.cooldown,
+    quiet: !!(q && q.classList.contains("on")),
+    quietFrom: $("reopen-qfrom") ? parseInt($("reopen-qfrom").value, 10) : REOPEN.quietFrom,
+    quietTo: $("reopen-qto") ? parseInt($("reopen-qto").value, 10) : REOPEN.quietTo
+  };
+}
+async function reopenSave(){
+  const body = reopenForm();
+  if (body.enabled && !body.url && !REOPEN.urlSet){ toast("Paste a webhook link first", "bad"); return; }
+  try{
+    const r = await fetch("/reopen", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status);
+    REOPEN = j; toast("Reopen settings saved", "ok"); show();
+  }catch(e){ toast("Didn't save: " + e.message, "bad"); }
+}
+async function reopenClear(){
+  if (!confirm("Remove the saved reopen webhook link?")) return;
+  try{
+    const r = await fetch("/reopen", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clearUrl:true})});
+    const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status);
+    REOPEN = j; toast("Removed saved link", "ok"); show();
+  }catch(e){ toast("Couldn't remove link: " + e.message, "bad"); }
+}
+async function reopenTest(){
+  const out = $("reopentest-out"), f = reopenForm();
+  if (!f.url && !REOPEN.urlSet){ toast("Paste a webhook link first", "bad"); return; }
+  if (out){ out.hidden = false; out.innerHTML = '<div class="t"><small>Sending…</small></div>'; }
+  try{
+    const r = await fetch("/reopen/test", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url:f.url, method:f.method})});
+    const j = await r.json();
+    if (out) out.innerHTML = j.ok ? '<div class="t"><b style="color:var(--ok)">✓ Sent</b><small>' + esc(j.detail || "OK") + '</small></div>'
+      : '<div class="t"><b style="color:var(--bad)">Didn\'t send</b><small>' + esc(j.error || "Unknown problem") + '</small></div>';
+    try{ const rr = await fetch("/reopen", {cache:"no-store"}); if (rr.ok) REOPEN = await rr.json(); }catch(e){}
+  }catch(e){
+    if (out) out.innerHTML = '<div class="t"><b style="color:var(--bad)">Didn\'t send</b><small>' + esc(e.message) + '</small></div>';
+  }
+}
 const cur0 = () => stack[stack.length - 1];
 function toast(msg, cls){
   const t = $("toast"); t.textContent = msg; t.className = cls || ""; t.style.opacity = 1;      // (also clears an Undo button)
@@ -176,9 +220,14 @@ function undoToast(msg, undo){
 }
 async function load(){
   try{
-    const [j, s] = await Promise.all([fetch("/config?starters=1", {cache:"no-store"}).then(r => r.json()), fetch("/sources", {cache:"no-store"}).then(r => r.json())]);
+    const [j, s, ro] = await Promise.all([
+      fetch("/config?starters=1", {cache:"no-store"}).then(r => r.json()),
+      fetch("/sources", {cache:"no-store"}).then(r => r.json()),
+      fetch("/reopen", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
     applyDisplayMode(j.orientation || "auto"); applyScreen(j.screen);
     everyday = j.everyday; schema = j.schema; mods = j.modules; SRC = s.sources || {}; KINDS = s.kinds || {};
+    if (ro) REOPEN = ro;
     SBXC = j.sandbox || {tiles:{}}; LEGACYC = j.legacy || {}; commDefs(); stuFiles();
     FXLIB.setMine(mods.effects && mods.effects.settings.mine);
     if (needsSetup() && stack.length === 1) stack = ["root", "wiz"];       // a new install: walk through the basics first

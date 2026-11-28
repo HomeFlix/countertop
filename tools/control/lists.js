@@ -91,6 +91,14 @@ function pvGoPage(id){
 function act(a, id){
   const p = cpById(id);
   if (a === "screenmatch"){ screenSave(thisScreen()); return; }
+  if (a === "reopensave"){ reopenSave(); return; }
+  if (a === "reopentest"){ reopenTest(); return; }
+  if (a === "reopenclear"){ reopenClear(); return; }
+  if (a === "reopenquiet"){
+    const swEl = $("reopen-quiet"), box = $("reopen-qhours");
+    if (swEl){ const v = !swEl.classList.contains("on"); swEl.classList.toggle("on", v); swEl.setAttribute("aria-checked", v); if (box) box.hidden = !v; }
+    return;
+  }
   if (a === "echoedit"){ location.href = displayHref(true); return; }
   if (a === "lib"){ libOpen(id); return; }
   if (a === "libpick"){ libOpen("layouts"); LIB.pick = id; LIB.chip = "all"; libShow(); return; }      // Add page, Change layout: pick in the Library
