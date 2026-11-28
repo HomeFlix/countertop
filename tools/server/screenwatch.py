@@ -6,7 +6,7 @@ import time
 from server.core import log_entry
 
 QUIET_AFTER = 180          # seconds without a check-in (they come every minute) before a screen counts as gone
-LEAVING = ("hidden", "pagehide", "freeze", "fullscreen-exit", "audio-paused", "audio-stalled", "audio-ended")
+LEAVING = ("hidden", "pagehide", "freeze", "fullscreen-exit", "audio-paused", "audio-stalled", "audio-stopped")
 EVENTS = {}                # screen address -> [(time, name), ...], newest last
 LAST = {}                  # screen address -> {"at", "beat", "quiet"}
 
@@ -30,6 +30,8 @@ def record_events(ip, body, now=None):
         try:
             name, ago = str(item[0])[:30], max(0.0, float(item[1]))
         except (TypeError, ValueError, IndexError):
+            continue
+        if name == "audio-ended":          # older v0.8.1 shells sent this every minute when keep.js looped its clip
             continue
         if name and not any(n == name and abs(t - (now - ago)) < 1.5 for t, n in seen):
             seen.append((now - ago, name))

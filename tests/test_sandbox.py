@@ -26,7 +26,6 @@ sys.argv = ["countertop.py"]
 spec.loader.exec_module(ct)
 sbx, tf = ct.sandbox, ct.tilefetch
 from server import screenwatch as sw  # noqa: E402
-from server import screenwatch as sw  # noqa: E402
 FIXTURES = ROOT / "tests" / "fixtures" / "community-tiles"
 
 POLICY = ("sandbox allow-scripts; default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src data: blob:; "
@@ -302,6 +301,16 @@ class ScreenWatch(Base):
         self.assertEqual(sorted(n for t, n in sw.EVENTS["10.0.0.9"]), ["blur", "hidden"])
         self.assertTrue(sw.left_before("10.0.0.9", 990))
         self.assertFalse(sw.left_before("10.0.0.9", 1002))
+
+    def test_routine_audio_ended_is_ignored_while_audio_stopped_counts_as_leaving(self):
+        lines = self.capture()
+        sw.note_beat("10.0.0.9", {"vis": "visible", "audio": True}, now=1000)
+        sw.record_events("10.0.0.9", {"name": "audio-ended"}, now=1050)
+        self.assertFalse(sw.left_before("10.0.0.9", 990))
+        sw.check(now=1300)
+        self.assertIn("without saying why", lines[0]["result"])
+        sw.record_events("10.0.0.9", {"name": "audio-stopped"}, now=1400)
+        self.assertTrue(sw.left_before("10.0.0.9", 1350))
 
 
 class Routes(Base):

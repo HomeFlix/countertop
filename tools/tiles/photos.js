@@ -1,6 +1,6 @@
 /* Photo frame: photos from a shared album, one at a time */
 Tile("photos", {
-  title:"Photo frame", cat:"Photos & video", cls:"m-photos", every:1, size:[16, 12, 8, 6], feeds:["photos"],
+  title:"Photo frame", cat:"Photos & video", cls:"m-photos", every:1, size:[16, 12, 8, 6], feeds:["photos"], noFit:true,
   desc:"Shows the photos from an album or folder one at a time. Set it up in Setup → Photo albums (iCloud, a local folder, Nextcloud/ownCloud, Immich, Plex, Jellyfin or PhotoPrism).",
   settings:{
     album:{type:"source", kind:"albums", label:"Album", default:""},

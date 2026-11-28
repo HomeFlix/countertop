@@ -175,9 +175,17 @@
   addEventListener("online", function(){ ev("online"); });
   document.addEventListener("fullscreenchange", function(){ ev(isFull() ? "fullscreen-enter" : "fullscreen-exit"); });
   // media events don't bubble, but a capturing listener sees them from the audio element keep.js adds later
-  [["pause", "audio-paused"], ["stalled", "audio-stalled"], ["ended", "audio-ended"], ["error", "audio-error"]].forEach(function(p){
+  [["pause", "audio-paused"], ["stalled", "audio-stalled"], ["error", "audio-error"]].forEach(function(p){
     document.addEventListener(p[0], function(e){ if (e.target && e.target.tagName === "AUDIO") ev(p[1]); }, true);
   });
+  // keep.js restarts its ~60 s clip on every "ended" event, so only report it if playback didn't resume
+  var audioEndT = 0;
+  document.addEventListener("ended", function(e){
+    if (!e.target || e.target.tagName !== "AUDIO") return;
+    var a = e.target;
+    clearTimeout(audioEndT);
+    audioEndT = setTimeout(function(){ if (a.paused || a.ended) ev("audio-stopped"); }, 3000);
+  }, true);
   var lastAudioT = -1;
   function audioMoving(){
     var a = document.querySelector("audio");
