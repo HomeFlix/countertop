@@ -1,0 +1,1 @@
+- **Why a screen went away.** The log now records the last things a screen's page saw before it stopped checking in (hidden, closing, frozen, full screen left, audio stopped), with a dated line saying so, and safe mode no longer blames a community tile when the device itself took the screen away.
