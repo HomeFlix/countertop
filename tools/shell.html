@@ -153,6 +153,40 @@
   wake();
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) wake(); });
 
+  /* ---------- what the page saw before it went away ---------- */
+  // The last few things that happen to this page (hidden, closing, frozen, full screen left, audio stopped) are sent as
+  // they happen and with every check-in, so the server's log can say what came last when the screen stops checking in.
+  var EVS = [];
+  function ev(name){
+    EVS.push([name, Date.now()]); if (EVS.length > 12) EVS.shift();
+    var body = JSON.stringify({task:"page-event", ok:true, result:{name:name, ev:[[name, 0]]}});
+    try{ if (navigator.sendBeacon && navigator.sendBeacon("/report", new Blob([body], {type:"application/json"}))) return; }catch(e){}
+    try{ fetch("/report", {method:"POST", headers:{"Content-Type":"application/json"}, body:body, keepalive:true}).catch(function(){}); }catch(e){}
+  }
+  function evList(){ var n = Date.now(); return EVS.map(function(e){ return [e[0], Math.round((n - e[1]) / 1000)]; }); }
+  document.addEventListener("visibilitychange", function(){ ev(document.hidden ? "hidden" : "visible"); });
+  addEventListener("pagehide", function(){ ev("pagehide"); });
+  addEventListener("pageshow", function(e){ if (e.persisted) ev("pageshow"); });
+  document.addEventListener("freeze", function(){ ev("freeze"); });
+  document.addEventListener("resume", function(){ ev("resume"); });
+  addEventListener("blur", function(){ ev("blur"); });
+  addEventListener("focus", function(){ ev("focus"); });
+  addEventListener("offline", function(){ ev("offline"); });
+  addEventListener("online", function(){ ev("online"); });
+  document.addEventListener("fullscreenchange", function(){ ev(isFull() ? "fullscreen-enter" : "fullscreen-exit"); });
+  // media events don't bubble, but a capturing listener sees them from the audio element keep.js adds later
+  [["pause", "audio-paused"], ["stalled", "audio-stalled"], ["ended", "audio-ended"], ["error", "audio-error"]].forEach(function(p){
+    document.addEventListener(p[0], function(e){ if (e.target && e.target.tagName === "AUDIO") ev(p[1]); }, true);
+  });
+  var lastAudioT = -1;
+  function audioMoving(){
+    var a = document.querySelector("audio");
+    if (!a) return null;
+    var t = a.currentTime, moved = lastAudioT < 0 || t !== lastAudioT;
+    lastAudioT = t;
+    return moved;
+  }
+
   /* ---------- iframe management ---------- */
   var pending = "";
   var frame = document.getElementById("f");
@@ -173,7 +207,7 @@
   }
   watchLoad(frame);
   window.contentTick = function(){ lastTick = Date.now(); };
-  window.SHELL_V = 4;
+  window.SHELL_V = 5;
   // ?edit=1 and ?page=<name> (back from Controls) are for the dashboard inside, once
   var url = new URL(location.href), edit = url.searchParams.get("edit") === "1", page = url.searchParams.get("page");
   if (edit || page){
@@ -268,7 +302,7 @@
   function beat(){
     report("beat", true, {
       up: Math.round(performance.now()/1000),
-      fs: isFull(), vis: document.visibilityState, audio: audioOk(),
+      fs: isFull(), vis: document.visibilityState, audio: audioOk(), audioMoving: audioMoving(), ev: evList(),
       shell: true, frameAge: Math.round((Date.now() - lastLoad)/1000),
       fx: (function(){ try{ return frame.contentWindow.FXINFO || null; }catch(e){ return null; } })(),
       feeds: (function(){ try{ return frame.contentWindow.FEEDAT || null; }catch(e){ return null; } })()
