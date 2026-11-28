@@ -194,6 +194,8 @@ class Handler(BaseHTTPRequestHandler):
             if parse_qs(urlparse(self.path).query).get("check"):
                 update_check(force=True)
             self._json(status_view())
+        elif p == "/reopen":
+            self._json(screenwatch.reopen_public())
         elif p == "/snapshot/want":
             self._json(snapshot.wanted())
         elif p == "/snapshot":
@@ -265,6 +267,16 @@ class Handler(BaseHTTPRequestHandler):
             elif body.get("task") == "js-error":
                 SCREEN["errors"].append({"at": time.time(), "error": str(body.get("error") or "")[:300]})
             self._send(204)
+        elif p == "/reopen":
+            try:
+                self._json(screenwatch.reopen_save(body))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+        elif p == "/reopen/test":
+            try:
+                self._json(screenwatch.reopen_test(body))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
         elif p == "/snapshot/request":
             self._json(snapshot.request_capture())
         elif p == "/snapshot":
