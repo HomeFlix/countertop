@@ -101,6 +101,14 @@ function pvGoPage(id){
 function act(a, id){
   const p = cpById(id);
   if (a === "screenmatch"){ screenSave(thisScreen()); return; }
+  if (a === "reopensave"){ reopenSave(); return; }
+  if (a === "reopentest"){ reopenTest(); return; }
+  if (a === "reopenclear"){ reopenClear(); return; }
+  if (a === "reopenquiet"){
+    const swEl = $("reopen-quiet"), box = $("reopen-qhours");
+    if (swEl){ const v = !swEl.classList.contains("on"); swEl.classList.toggle("on", v); swEl.setAttribute("aria-checked", v); if (box) box.hidden = !v; }
+    return;
+  }
   if (a === "echoedit"){ location.href = displayHref(true); return; }
   if (a === "lib"){ libOpen(id); return; }
   if (a === "libpick"){ libOpen("layouts"); LIB.pick = id; LIB.chip = "all"; libShow(); return; }      // Add page, Change layout: pick in the Library
@@ -134,9 +142,11 @@ function act(a, id){
   if (a === "duppage"){ dupPage(id); return; }
   if (a === "toggle"){ p.on = p.on === false; save(); show(); return; }
   if (a === "edit"){ try{
+      if (p && p.on === false){ toast("Turn the page on first", "bad"); return; }
+      if (!pvReady()){ PV.editPage = id; return; }
       const w = pvWin(), name = id === "main" || id === "night" ? id : "c:" + id;
       if (w.dashGoPage(name) < 0 && w.dashApply) w.dashApply(mods);         // a page added or changed here that the preview hasn't seen yet
-      if (w.dashGoPage(name) >= 0){ w.dashEdit(true); w.dashGoPage(name); pvTabs(); } else toast(p && p.on === false ? "Turn the page on first" : "The preview is still loading; try again", "bad");
+      if (w.dashGoPage(name) >= 0){ w.dashEdit(true); w.dashGoPage(name); pvTabs(); } else toast("The preview is still loading; try again", "bad");
     }catch(e){} return; }
   if (a === "del"){
     if (!confirmDel({one:"page"}, id)) return;

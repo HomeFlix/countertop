@@ -1,5 +1,6 @@
 """Exercise a Countertop image on a fresh Linux Docker bind mount."""
 
+from http.client import HTTPException
 import io
 import json
 import os
@@ -49,7 +50,7 @@ def ready(container):
         try:
             assert isinstance(json_request(base, "/version")["v"], int)
             return base
-        except (URLError, TimeoutError, ConnectionError):
+        except (URLError, TimeoutError, ConnectionError, HTTPException):
             if time.monotonic() >= deadline:
                 raise
             time.sleep(0.25)
@@ -58,6 +59,7 @@ def ready(container):
 def check_calendar(container):
     docker("exec", container, "python", "-c", """
 from datetime import datetime
+import dateutil.rrule  # ensure python-dateutil is installed inside the container
 from tools.countertop import _local_naive
 
 cases = [
@@ -77,8 +79,10 @@ def smoke(image, directory):
     container = start(image, directory)
     try:
         base = ready(container)
-        for path in ("/dash", "/control", "/list"):
-            assert request(base, path), path
+        for path in ("/dash", "/dash/content", "/control", "/list", "/tiles.js"):
+            body = request(base, path)
+            assert body, path
+            assert b"<!--#include" not in body, (path, "unresolved include")
         assert json_request(base, "/notes")["items"] == []
 
         items = json_request(base, "/notes", {"op": "add", "text": "Smoke test apples"})["items"]

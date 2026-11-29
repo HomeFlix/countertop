@@ -139,7 +139,10 @@ function clippedInside(el){
 // a theme's font arrives after the first draw and changes how tall lines are: fit every tile again with it
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
   FITGEN++;
-  requestAnimationFrame(() => document.querySelectorAll(".slot > .card").forEach(el => { if (!el.hidden && !(MODULES[el.dataset.mod] || {}).noFit) cardFit(el); }));
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".slot > .card").forEach(el => { if (!el.hidden && !(MODULES[el.dataset.mod] || {}).noFit) cardFit(el); });
+    document.querySelectorAll(".slot > .dzhost").forEach(el => { const m = MODULES[el.dataset.mod]; if (m && !el.hidden && designed(m)) designRender(el, m); });
+  });
 });
 function slotFit(el, m){
   if (m.card) return;

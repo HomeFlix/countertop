@@ -239,6 +239,7 @@ const inputSec = () => ECHO ? "" : sec("This browser only", '<div class="row col
     sec("Screen size", '<div class="row col"><label class="t" for="display-screen">Size of the dashboard screen</label><select id="display-screen">' + screenOptions() + '</select></div>' +
       (ECHO ? '<button class="btnrow blue" data-act="screenmatch">Use this screen: ' + thisScreen().replace("x", "×") + '</button>' : ""),
       ECHO ? "Echo Shows list their panel size. Press the button to use what this screen really reports." : "Echo Show sizes are the panel resolution. If Controls is open on the Echo itself, a button there uses its real size.") +
+    reopenSection() +
     (ECHO ? "" : inputSec() + '<p class="intro">By default /dash on this computer fills the browser window, so it changes shape when you resize it. To test a particular screen, pick a size. The dashboard then keeps that layout, and shrinks to fit if the window is smaller.</p>' +
       sec("This browser only", '<div class="row col"><label class="t" for="display-size">How /dash looks in this browser</label><select id="display-size">' + sizeOptions() + '</select></div>' +
         '<div class="row col"><label class="t" for="display-fs">Full screen when you tap /dash</label><select id="display-fs"><option value="1"' + (fsCur() ? " selected" : "") + '>On (default)</option><option value="0"' + (fsCur() ? "" : " selected") + '>Off, stay in the window</option></select></div>',
@@ -252,6 +253,7 @@ function displayScreenDesktop(){
     (ECHO ? '<button class="btnrow blue" data-act="screenmatch">Use this screen: ' + thisScreen().replace("x", "×") + '</button>' : "") +
     '<div class="row col"><label class="t" for="display-orientation">Orientation<small>Automatic adapts to each screen. Pick Portrait if mounted vertically.</small></label><select id="display-orientation">' + options + '</select></div>',
     "Applies to every display using this dashboard.") +
+    reopenSection() +
     (ECHO ? "" :
       sec("This computer only",
         '<div class="row col"><label class="t" for="display-input">Controls layout<small>Mouse and keyboard spacing, or larger touch targets.</small></label><select id="display-input">' + inputOptions() + '</select></div>',
@@ -260,6 +262,48 @@ function displayScreenDesktop(){
         '<div class="row col"><label class="t" for="display-size">Window size<small>Fill this browser window, or simulate your dashboard display.</small></label><select id="display-size">' + sizeOptions() + '</select></div>' +
         '<div class="row col"><label class="t" for="display-fs">Full screen on tap<small>Turn off to keep /dash inside a normal browser window.</small></label><select id="display-fs"><option value="1"' + (fsCur() ? " selected" : "") + '>On (default)</option><option value="0"' + (fsCur() ? "" : " selected") + '>Off, stay in the window</option></select></div>',
         "Only affects /dash in this browser. Address bar shortcuts: /dash?size=, /dash?fullscreen=0, /control?input="));
+}
+function reopenHours(cur){
+  let h = "";
+  for (let i = 0; i < 24; i++){
+    const lbl = (i === 0 ? "12" : i > 12 ? i - 12 : i) + ":00 " + (i < 12 ? "AM" : "PM");
+    h += '<option value="' + i + '"' + (i === cur ? " selected" : "") + '>' + lbl + '</option>';
+  }
+  return h;
+}
+function reopenSection(){
+  const R = REOPEN || {};
+  const ph = R.urlSet ? "Saved and hidden" + (R.host ? " (" + R.host + ")" : "") + ". Paste a new link to replace it." : "https://api-v2.voicemonkey.io/trigger?...";
+  const cools = [5, 10, 15, 30, 60];
+  if (R.cooldown && !cools.includes(R.cooldown)) cools.push(R.cooldown);
+  cools.sort((a, b) => a - b);
+  let last = "";
+  if (R.lastAt){
+    const mins = Math.max(0, Math.round((Date.now() / 1000 - R.lastAt) / 60));
+    const ago = mins < 1 ? "just now" : mins < 60 ? mins + " min ago" : Math.round(mins / 60) + " hr ago";
+    last = row({t:"Last webhook", sub: R.lastOk ? "Sent " + ago + (R.lastStatus ? " (HTTP " + R.lastStatus + ")" : "") : "Failed " + ago + (R.lastError ? ": " + R.lastError : ""),
+      v: R.lastOk ? "OK" : "Failed"});
+  }
+  return sec("Reopen the screen if it closes",
+    row({t:"Reopen automatically", sub:"Calls the webhook below when no screen checks in for 3 minutes.", post: sw(!!R.enabled, 'id="reopen-on" data-swt="1"')}) +
+    '<div class="row col"><label class="t" for="reopen-url">Webhook link<small>Stays on this server and is never shown again or included in shared layouts.</small></label>' +
+    '<input type="text" id="reopen-url" value="" placeholder="' + esc(ph) + '" autocapitalize="off" spellcheck="false"></div>' +
+    '<div class="row col"><label class="t" for="reopen-method">Request type</label><select id="reopen-method">' +
+      '<option value="GET"' + (R.method !== "POST" ? " selected" : "") + '>GET (Voice Monkey, IFTTT)</option>' +
+      '<option value="POST"' + (R.method === "POST" ? " selected" : "") + '>POST (Home Assistant webhook)</option></select></div>' +
+    '<div class="row col"><label class="t" for="reopen-cooldown">Wait before trying again<small>Tries up to 3 times with longer pauses, then stops until the screen comes back.</small></label><select id="reopen-cooldown">' +
+      cools.map(m => '<option value="' + m + '"' + (m === (R.cooldown || 15) ? " selected" : "") + '>' + m + ' minutes</option>').join("") + '</select></div>' +
+    row({t:"Pause overnight", sub:"Skip reopening during quiet hours.", post: sw(!!R.quiet, 'id="reopen-quiet" data-act="reopenquiet"')}) +
+    '<div id="reopen-qhours"' + (R.quiet ? "" : " hidden") + '>' +
+      '<div class="row col"><label class="t" for="reopen-qfrom">Quiet from</label><select id="reopen-qfrom">' + reopenHours(R.quietFrom == null ? 23 : R.quietFrom) + '</select></div>' +
+      '<div class="row col"><label class="t" for="reopen-qto">Quiet until</label><select id="reopen-qto">' + reopenHours(R.quietTo == null ? 7 : R.quietTo) + '</select></div>' +
+    '</div>' +
+    last +
+    '<button class="btnrow pri" data-act="reopensave">Save reopen settings</button>' +
+    '<button class="btnrow blue" data-act="reopentest">Send test now</button>' +
+    '<div class="row" id="reopentest-out" hidden></div>' +
+    (R.urlSet ? '<button class="btnrow red" data-act="reopenclear">Remove saved link</button>' : ""),
+    "Works with a Voice Monkey routine that opens Silk to your dashboard (add a short wait and “Alexa, select” in the routine to go full screen automatically), or a Home Assistant webhook.");
 }
 function screenOptions(){
   const list = SCREEN_SIZES.some(x => x[0] === screenSz) ? SCREEN_SIZES : [[screenSz, "Custom · " + screenSz.replace("x", "×")]].concat(SCREEN_SIZES);

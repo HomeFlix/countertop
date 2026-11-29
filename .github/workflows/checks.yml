@@ -6,12 +6,17 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 
 jobs:
   python:
     name: Server tests (Python ${{ matrix.python }}${{ matrix.dateutil && ', with dateutil' || '' }})
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +24,7 @@ jobs:
           # 3.9 is the python3 a Mac ships with; without dateutil it uses the built-in repeat expander
           - python: "3.9"
             dateutil: false
-          # Docker and the Mac app use a current Python with dateutil
+          # Docker (3.12) and the Mac app (3.13) use a current Python with dateutil
           - python: "3.13"
             dateutil: true
     runs-on: ubuntu-24.04
@@ -38,6 +43,7 @@ jobs:
 
   scripts:
     name: Scripts, tile API, translations and holidays
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,6 +67,7 @@ jobs:
 
   pages:
     name: Browser checks (${{ matrix.label }})
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -71,31 +78,28 @@ jobs:
               node tests/browser-check.js
               node tests/tiles-check.js
               node tests/tile-fit-check.js
-              FIT_THEME=tRoomy node tests/tile-fit-check.js
-              FIT_THEME=tCompact node tests/tile-fit-check.js
-              FIT_THEME=builtin-japandi node tests/tile-fit-check.js
-              FIT_THEME=builtin-nordic node tests/tile-fit-check.js
               node tests/tile-data-check.js
               node tests/snapshot-check.js
               node tests/fullscreen-check.js
           - id: sandbox-and-controls
-            label: sandbox, controls, API keys and Tile Studio
+            label: sandbox, controls, API keys, Tile Studio and themes
             checks: |
               node tests/sandbox-check.js
               node tests/control-check.js
               node tests/key-check.js
               node tests/studio-check.js
+              node tests/themes-check.js
+              node tests/text-colors-check.js
           - id: stress-matrix
-            label: stress matrix (screens, themes, content extremes)
+            label: stress matrix and themed tile fit
             checks: |
               node tests/stress-matrix-check.js
+              FIT_THEME=tRoomy,tCompact,builtin-japandi,builtin-nordic node tests/tile-fit-check.js
           - id: touch-and-ux
             label: touch and Controls UX
             checks: |
               node tests/touch-check.js
               node tests/controls-ux-check.js
-              node tests/themes-check.js
-              node tests/text-colors-check.js
               node tests/theme-compat-check.js
               node tests/page-copy-check.js
               node tests/theme-options-check.js
@@ -108,15 +112,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.63.0-${{ runner.os }}
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
-          npx playwright install --with-deps chromium
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Run ${{ matrix.label }}
         run: ${{ matrix.checks }}
       - name: Upload failure screenshots and Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-failures-${{ matrix.id }}
           path: test-results/

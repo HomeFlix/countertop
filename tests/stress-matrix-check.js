@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { until, makeDataDir, startServer, runSuite, assertNoOverlap, assertInViewport } = require("./pw-helper");
+const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
 
 const SCREENS = [[1920, 1080], [1280, 800], [1080, 1920], [800, 1280]];
 const THEMES = ["builtin-retro-digital", "builtin-newspaper", "builtin-mid-century", "builtin-japandi", "builtin-nordic", "builtin-after-hours",

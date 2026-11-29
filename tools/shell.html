@@ -121,13 +121,29 @@
     if (!fn) return;
     try{ var p = fn.call(el); if (p && p.catch) p.catch(function(){}); }catch(e){}
   }
-  function armAudio(){
+  function armAudio(fromTap){
     var a = document.querySelector("audio");
     if (!a) return;
+    if (!a.paused && !a.muted && !a.error && !a.ended) return;
     try{
+      if (a.error || a.ended || a.networkState === 3 || !a.getAttribute("src")){
+        a.src = "/media.mp3?q=" + Date.now(); a.currentTime = 0;
+      }
+      var wasMuted = a.muted;
       a.muted = false;
-      if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); }
+      var p = a.play();
+      if (p && p.catch) p.catch(function(){
+        // without a tap, Silk can block unmuted playback; keep muted autoplay alive until a tap or "Alexa, select"
+        if (!fromTap && wasMuted){
+          try{ a.muted = true; var pm = a.play(); if (pm && pm.catch) pm.catch(function(){}); }catch(e){}
+        }
+      });
     }catch(e){}
+  }
+  var audioRetryT = 0;
+  function retryAudio(){
+    clearTimeout(audioRetryT);
+    audioRetryT = setTimeout(function(){ if (!document.hidden) armAudio(false); }, 4000);
   }
   function audioOk(){
     var a = document.querySelector("audio");
@@ -136,7 +152,7 @@
   async function wake(){
     try{ if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){}
   }
-  function onTap(){ goFull(); armAudio(); wake(); }
+  function onTap(){ goFull(); armAudio(true); wake(); }
   window.shellTap = onTap;                       // called by the dashboard iframe on pointerdown
   window.shellState = function(){ return {fs:isFull(), audio:audioOk()}; };
   document.addEventListener("pointerdown", onTap);
@@ -149,9 +165,14 @@
   var ks = document.createElement("script");
   ks.src = "/keep.js"; ks.defer = true;
   document.body.appendChild(ks);
-  setTimeout(armAudio, 1500);                    // may succeed without a tap (media engagement)
+  setTimeout(function(){ armAudio(false); }, 1500);   // may succeed without a tap (media engagement)
   wake();
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) wake(); });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden){ wake(); armAudio(false); } });
+  addEventListener("online", retryAudio);
+  // if Silk pauses or drops the keep-alive clip (Alexa speaking, timer, network blip), try to resume after a short pause
+  ["pause", "error", "stalled"].forEach(function(evName){
+    document.addEventListener(evName, function(e){ if (e.target && e.target.tagName === "AUDIO") retryAudio(); }, true);
+  });
 
   /* ---------- what the page saw before it went away ---------- */
   // The last few things that happen to this page (hidden, closing, frozen, full screen left, audio stopped) are sent as
@@ -175,9 +196,17 @@
   addEventListener("online", function(){ ev("online"); });
   document.addEventListener("fullscreenchange", function(){ ev(isFull() ? "fullscreen-enter" : "fullscreen-exit"); });
   // media events don't bubble, but a capturing listener sees them from the audio element keep.js adds later
-  [["pause", "audio-paused"], ["stalled", "audio-stalled"], ["ended", "audio-ended"], ["error", "audio-error"]].forEach(function(p){
+  [["pause", "audio-paused"], ["stalled", "audio-stalled"], ["error", "audio-error"]].forEach(function(p){
     document.addEventListener(p[0], function(e){ if (e.target && e.target.tagName === "AUDIO") ev(p[1]); }, true);
   });
+  // keep.js restarts its ~60 s clip on every "ended" event, so only report it if playback didn't resume
+  var audioEndT = 0;
+  document.addEventListener("ended", function(e){
+    if (!e.target || e.target.tagName !== "AUDIO") return;
+    var a = e.target;
+    clearTimeout(audioEndT);
+    audioEndT = setTimeout(function(){ if (a.paused || a.ended) ev("audio-stopped"); }, 3000);
+  }, true);
   var lastAudioT = -1;
   function audioMoving(){
     var a = document.querySelector("audio");
@@ -300,6 +329,7 @@
 
   /* ---------- heartbeat ---------- */
   function beat(){
+    if (!document.hidden && !audioOk()) armAudio(false);
     report("beat", true, {
       up: Math.round(performance.now()/1000),
       fs: isFull(), vis: document.visibilityState, audio: audioOk(), audioMoving: audioMoving(), ev: evList(),
