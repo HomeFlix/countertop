@@ -70,6 +70,7 @@ function themeApply(){
   R.classList.toggle("light", r.light);
   R.classList.toggle("notitles", v.titles === false);
   if (v.accent) st.setProperty("--accent", v.accent);
+  if (r.light) st.setProperty("--on-accent", r.onAccent); else st.removeProperty("--on-accent");      // text on the accent: dark themes keep white
   // Text color: every tile's text, with the dimmer lines a faded version of it. Empty = automatic (from Light or dark).
   R.classList.toggle("tcol", !!r.tc);
   const VAR = {fg:"--fg", fg2:"--fg2", fg3:"--fg3", dim:"--dim", faint:"--faint"};

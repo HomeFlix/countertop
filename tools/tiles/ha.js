@@ -327,7 +327,16 @@ Tile("ha", {
     .m-ha .cbtn.on{background:var(--accent);box-shadow:0 3px 14px rgba(0,0,0,.35)}
     .m-ha [data-ha]{cursor:pointer}
     .m-ha .msg{font-size:17px;color:var(--warn);margin-top:6px}
-    .m-ha .msg.ask{font-size:22px;color:#fff;background:var(--accent);border-radius:12px;padding:8px 14px}`,
+    .m-ha .msg.ask{font-size:22px;color:#fff;background:var(--accent);border-radius:12px;padding:8px 14px}
+    /* controls on a light theme: dark fills in place of the dark theme's white ones */
+    html.light .m-ha .hr{border-bottom-color:var(--inset)}
+    html.light .m-ha .tg{background:rgba(0,0,0,.5)} html.light .m-ha .tg.on{background:var(--accent)}
+    html.light .m-ha .step{background:rgba(0,0,0,.07)}
+    html.light .m-ha .step button,html.light .m-ha .cbtn,html.light .m-ha .run{background:rgba(0,0,0,.1);color:var(--fg)}
+    html.light .m-ha .step button:active{background:var(--accent);color:var(--on-accent,#fff)}
+    html.light .m-ha .chip{background:rgba(0,0,0,.08);color:var(--dim)}
+    html.light .m-ha .chip.on,html.light .m-ha .cbtn.on{background:var(--accent);color:var(--on-accent,#fff);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    html.light .m-ha .msg.ask{color:var(--on-accent,#fff)}`,
   cls:"m-ha",
   has(){ return true; },
   render(el){
