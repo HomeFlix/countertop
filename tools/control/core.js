@@ -240,7 +240,8 @@ function pvRefresh(){
   let ed = false; try{ ed = pvWin().dashEditing(); }catch(e){}
   if (ed){ try{ pvWin().dashApply(mods); }catch(e){} } else pvLoad();
 }
-let saveGen = 0, saveBusy = Promise.resolve();
+let saveGen = 0, saveDone = 0, saveBusy = Promise.resolve();
+const savePending = () => saveDone < saveGen;
 function save(quiet){          // quiet: an Undo toast is showing, so don't cover it with "Saved"
   const gen = ++saveGen;
   clearTimeout(saveTimer);
@@ -256,8 +257,9 @@ function save(quiet){          // quiet: an Undo toast is showing, so don't cove
         mods = j.modules;
         if (had && !tileList().some(t => t.type === "custom" && LEGACYC[t.id])) stuSync().then(() => { if (!libEl().hidden) libShow(); });     // the server converted a Your own tile
         else if (had) stuSync();
+        saveDone = gen;
         if (!quiet) toast("Saved", "ok"); pvRefresh();
-      }catch(e){ if (gen === saveGen) toast("Didn't save: " + e.message, "bad"); }
+      }catch(e){ if (gen === saveGen){ saveDone = gen; toast("Didn't save: " + e.message, "bad"); } }
     });
   }, 450);
 }

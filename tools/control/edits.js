@@ -196,8 +196,8 @@ function ctxFor(spec){
     const tid = spec.slice(7), w = pvWin();
     if (!w || !w.dashEdit) return [];
     return [
-      {label:"Edit this tile", fn:() => w.dashEdit(true, tid)},
-      {label:"Edit page on screen", fn:() => w.dashEdit(true)},
+      {label:"Edit this tile", fn:() => pvStartEdit(tid)},
+      {label:"Edit page on screen", fn:() => pvStartEdit()},
     ];
   }
   return [];

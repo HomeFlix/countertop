@@ -131,9 +131,11 @@ function act(a, id){
   if (/^(wiz|st)/.test(a)) return wizAct(a, id);
   if (a === "toggle"){ p.on = p.on === false; save(); show(); return; }
   if (a === "edit"){ try{
+      if (p && p.on === false){ toast("Turn the page on first", "bad"); return; }
+      if (!pvReady()){ PV.editPage = id; return; }
       const w = pvWin(), name = id === "main" || id === "night" ? id : "c:" + id;
       if (w.dashGoPage(name) < 0 && w.dashApply) w.dashApply(mods);         // a page added or changed here that the preview hasn't seen yet
-      if (w.dashGoPage(name) >= 0){ w.dashEdit(true); w.dashGoPage(name); pvTabs(); } else toast(p && p.on === false ? "Turn the page on first" : "The preview is still loading; try again", "bad");
+      if (w.dashGoPage(name) >= 0){ w.dashEdit(true); w.dashGoPage(name); pvTabs(); } else toast("The preview is still loading; try again", "bad");
     }catch(e){} return; }
   if (a === "del"){
     if (!confirmDel({one:"page"}, id)) return;
