@@ -27,7 +27,7 @@ async function main() {
     onCleanup(() => srv.stop());
     const cfg = async () => (await (await fetch(srv.base + "/config")).json()).modules.look.settings;
 
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, label: "themes" });
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, useFixtures: true, realSaves: true, label: "themes" });
     const errs = [];
     const ctl = await ctx.newPage();
     watchErrors(ctl, errs, { prefix: "ctl", ignoreConsole: t => /reported: config: TypeError: Failed to fetch/.test(t) });

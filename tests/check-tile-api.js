@@ -76,9 +76,9 @@ assert.match(r.html, /--ec:#f00/);
 assert.match(draw("agenda", { sources: { calendars: [{ id: "c" }] } }).html, /Nothing coming up/);
 assert.match(draw("agenda").html, /Connect a calendar/);
 
-// Countdown: reads only its own settings
-const iso = d => d.toISOString().slice(0, 10);
-const day = n => iso(new Date(Date.now() + n * 86400e3));
+// Countdown: reads only its own settings (local dates, matching tools/tiles/countdown.js)
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const day = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); };
 const cd = load("countdown"), cdThis = tileThis(cd, { settings: { dates: ["Trip, " + day(10), "Party, " + day(3), "Gone, 2001-01-01"] } });
 assert.equal(cdThis.has(), true);
 assert.equal(JSON.stringify(cdThis.list().map(x => [x.name, x.days])), '[["Party",3],["Trip",10]]');

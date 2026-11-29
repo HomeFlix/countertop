@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 from urllib.request import Request, urlopen
-from server import bench, mytiles, sandbox, snapshot, tiledata, tilefetch, tilekeys, wallpaper
+from server import bench, mytiles, sandbox, screenwatch, snapshot, tiledata, tilefetch, tilekeys, wallpaper
 from server.core import VERSION
 
 
@@ -194,6 +194,8 @@ class Handler(BaseHTTPRequestHandler):
             if parse_qs(urlparse(self.path).query).get("check"):
                 update_check(force=True)
             self._json(status_view())
+        elif p == "/reopen":
+            self._json(screenwatch.reopen_public())
         elif p == "/snapshot/want":
             self._json(snapshot.wanted())
         elif p == "/snapshot":
@@ -258,9 +260,22 @@ class Handler(BaseHTTPRequestHandler):
             log_entry(body)
             if body.get("task") == "beat":
                 SCREEN["beat"], SCREEN["at"] = body.get("result") or {}, time.time()
+                screenwatch.note_beat(self.client_address[0], SCREEN["beat"])
+            elif body.get("task") == "page-event":
+                screenwatch.record_events(self.client_address[0], body.get("result"))
             elif body.get("task") == "js-error":
                 SCREEN["errors"].append({"at": time.time(), "error": str(body.get("error") or "")[:300]})
             self._send(204)
+        elif p == "/reopen":
+            try:
+                self._json(screenwatch.reopen_save(body))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+        elif p == "/reopen/test":
+            try:
+                self._json(screenwatch.reopen_test(body))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
         elif p == "/snapshot/request":
             self._json(snapshot.request_capture())
         elif p == "/snapshot":
@@ -501,6 +516,7 @@ def main():
     threading.Thread(target=reminders_loop, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=sandbox.safe_loop, daemon=True).start()
+    threading.Thread(target=screenwatch.watch_loop, daemon=True).start()
     threading.Thread(target=commtiles.takedown_loop, args=(community_index,), daemon=True).start()
     ip = lan_ip()
     scheme = "https" if a.tls else "http"

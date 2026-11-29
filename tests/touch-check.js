@@ -17,7 +17,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
 const {
-  root, sleep, until, makeDataDir, startServer, startFakeHA, runSuite, touchSession,
+  root, sleep, until, boxOf, makeDataDir, startServer, startFakeHA, runSuite, touchSession,
 } = require("./pw-helper");
 
 const galleryFile = dir => path.join(dir, "gallery-index.json");
@@ -102,7 +102,7 @@ async function main() {
 
     const porchFrame = () => frameLoc().locator('[data-mod="porch_a"] iframe');
     await until(async () => (await porchFrame().count()) === 1, "the community tile's frame");
-    const fb = await porchFrame().boundingBox();
+    const fb = await boxOf(porchFrame(), "porch frame");
     await T.hold(fb.x + 40, fb.y + 40);
     await until(async () => (await D(() => EDIT.on && EDIT.tile)) === "porch_a", "the editor with the community tile picked");
     await T.tap(...await T.centre(frameLoc().locator("#edcancel")));
@@ -117,7 +117,7 @@ async function main() {
     await onPage("main");
     const inner = frameLoc().frameLocator('[data-mod="porch_a"] iframe');
     await until(async () => (await inner.locator(".tried").count()) === 1, "the community tile drawn");
-    const fb2 = await porchFrame().boundingBox();
+    const fb2 = await boxOf(porchFrame(), "porch frame for swipe");
     await T.swipe(fb2.x + fb2.width - 40, fb2.y + 60, -300);
     await onPage("c:two");
     await T.swipe(900, 600, 400);
@@ -138,7 +138,7 @@ async function main() {
     await until(() => D(() => EDIT.on && EDIT.page === "c:two"), "the editor on page two again");
     const boxB1 = frameLoc().locator('.eslot[data-slot="b1"]');
     await boxB1.waitFor();
-    const b1Start = await boxB1.boundingBox();
+    const b1Start = await boxOf(boxB1, "b1 start box");
     // Drag b1 down and right into empty grid space
     await T.drag(b1Start.x + b1Start.width / 2, b1Start.y + b1Start.height / 2,
       b1Start.x + b1Start.width / 2 + 240, b1Start.y + b1Start.height / 2 + 180, 14, 20);
@@ -173,7 +173,7 @@ async function main() {
     }, "Redo to restore resized size");
 
     // Mid-drag touchCancel leaves editor state clean
-    const b1Now = await boxB1.boundingBox();
+    const b1Now = await boxOf(boxB1, "b1 box before cancelDrag");
     await T.cancelDrag(b1Now.x + b1Now.width / 2, b1Now.y + b1Now.height / 2, b1Now.x + 200, b1Now.y + 100);
     await sleep(150);
     assert.equal(await D(() => EDIT.drag === null && !document.body.classList.contains("ed-drag")), true, "touchCancel left editor stuck in drag");
@@ -256,7 +256,7 @@ async function main() {
     const grip3 = ctlPage.locator('[data-pid="three"] [data-grip]');
     const row2 = ctlPage.locator('[data-pid="two"]');
     await grip3.waitFor();
-    const g3 = await grip3.boundingBox(), r2 = await row2.boundingBox();
+    const g3 = await boxOf(grip3, "grip3"), r2 = await boxOf(row2, "row2");
     const reordered = () => ctlPage.evaluate(() => cpList().map(p => p.id).join(",") === "three,two");
     for (let i = 0; i < 3 && !(await reordered().catch(() => false)); i++) {      // a drag can land while the page is still settling on a slow runner
       await CT.drag(g3.x + g3.width / 2, g3.y + g3.height / 2, g3.x + g3.width / 2, r2.y + r2.height / 2 - 12, 12, 22);
@@ -266,7 +266,7 @@ async function main() {
     assert.equal(await ctlPage.evaluate(() => stack[stack.length - 1]), "root", "releasing grip should not navigate into page row");
     const grip3b = ctlPage.locator('[data-pid="three"] [data-grip]');
     const row2b = ctlPage.locator('[data-pid="two"]');
-    const g3b = await grip3b.boundingBox(), r2b = await row2b.boundingBox();
+    const g3b = await boxOf(grip3b, "grip3 after reorder"), r2b = await boxOf(row2b, "row2 after reorder");
     await CT.drag(g3b.x + g3b.width / 2, g3b.y + g3b.height / 2, g3b.x + g3b.width / 2, r2b.y + r2b.height / 2 + 12, 12, 22);
     await until(() => ctlPage.evaluate(() => cpList().map(p => p.id).join(",") === "two,three"), "pages restored by touch grip");
     await sleep(600);
@@ -294,7 +294,7 @@ async function main() {
     await T.tap(...await T.centre(btn));
     await until(() => ha.calls().length === before + 1, "the light to turn on");
     assert.match(ha.calls()[before], /light\/turn_on for light\.porch/);
-    const fb3 = await porchFrame().boundingBox();
+    const fb3 = await boxOf(porchFrame(), "porch frame before tap");
     await T.tap(fb3.x + 40, fb3.y + 40);
     await until(async () => /act refused/.test(await inner.locator(".tried").textContent()), "the tile's own attempt");
     await sleep(800);
@@ -383,7 +383,7 @@ async function main() {
     const boxA2 = frameLoc().locator('.eslot[data-slot="a2"]');
     await boxA1.waitFor();
     await boxA2.waitFor();
-    const a1Box = await boxA1.boundingBox(), a2Box = await boxA2.boundingBox();
+    const a1Box = await boxOf(boxA1, "a1 box"), a2Box = await boxOf(boxA2, "a2 box");
     const dragHold = async (x1, y1, x2, y2, steps = 10) => {
       await T.touch("touchStart", x1, y1);
       await sleep(30);
@@ -419,8 +419,8 @@ async function main() {
       const s = curPg().slots.find(v => !live(v).length);
       return s ? s.id : false;
     }), "empty box added");
-    const emptyBox = await frameLoc().locator('.eslot[data-slot="' + emptyId + '"]').boundingBox();
-    const a1Now = await boxA1.boundingBox();
+    const emptyBox = await boxOf(frameLoc().locator('.eslot[data-slot="' + emptyId + '"]'), "empty box");
+    const a1Now = await boxOf(boxA1, "a1 box before empty swap");
     await dragHold(a1Now.x + a1Now.width / 2, a1Now.y + a1Now.height / 2, emptyBox.x + emptyBox.width * 0.75, emptyBox.y + emptyBox.height / 2);
     const emptyPh = await D(() => ({ cls: $("edph").className, txt: $("edph").querySelector(".ph-lbl").textContent }));
     assert.equal(emptyPh.cls, "swap", "empty target box should offer Swap only, not Stack");
@@ -435,7 +435,7 @@ async function main() {
     await sleep(150);
 
     // Hovering right half picks Stack; releasing combines both tiles into one stacked box
-    const a1Pre = await boxA1.boundingBox(), a2Pre = await boxA2.boundingBox();
+    const a1Pre = await boxOf(boxA1, "a1 box before stack"), a2Pre = await boxOf(boxA2, "a2 box before stack");
     await dragHold(a1Pre.x + a1Pre.width / 2, a1Pre.y + a1Pre.height / 2, a2Pre.x + a2Pre.width * 0.75, a2Pre.y + a2Pre.height / 2);
     const stackPh = await D(() => { const p = $("edph"); return { hidden: p.hidden, cls: p.className }; });
     assert.equal(stackPh.hidden, false);
@@ -460,7 +460,6 @@ async function main() {
     await until(() => D(() => EDIT.sel === null), "stack deselected");
     await sleep(300);
     const stackVis = await D(() => { const d = document.querySelector('.slot.stack[data-slot="a2"]'); if (!d) return "no stack box"; const v = [...d.children].filter(c => c.dataset.mod && !c.classList.contains("stk-off")); const r = v[0] && v[0].getBoundingClientRect(); return { n: v.length, w: r ? r.width : 0, h: r ? r.height : 0, op: v[0] ? getComputedStyle(v[0]).opacity : null, still: document.documentElement.className }; });
-    console.log("stack after deselect:", JSON.stringify(stackVis));
     assert.ok(stackVis.n === 1 && stackVis.w > 0 && stackVis.op !== "0", "stacked box should still render after deselecting: " + JSON.stringify(stackVis));
     await T.tap(...await T.centre(frameLoc().locator("#edsave")));
     await ready();
@@ -482,8 +481,8 @@ async function main() {
     await until(() => dp.evaluate(() => typeof CT === "object" && CT.input === "desktop" && document.documentElement.dataset.input === "desktop" && cpList().length === 2), "desktop Controls loaded");
 
     // Mouse drag on ⋮⋮ grip reorders pages without triggering row navigation
-    const dg3 = await dp.locator('[data-pid="three"] [data-grip]').boundingBox();
-    const dr2 = await dp.locator('[data-pid="two"]').boundingBox();
+    const dg3 = await boxOf(dp.locator('[data-pid="three"] [data-grip]'), "desktop grip3");
+    const dr2 = await boxOf(dp.locator('[data-pid="two"]'), "desktop row2");
     await dp.mouse.move(dg3.x + dg3.width / 2, dg3.y + dg3.height / 2);
     await dp.mouse.down();
     await dp.mouse.move(dg3.x + dg3.width / 2, dr2.y + dr2.height / 2 - 12, { steps: 10 });

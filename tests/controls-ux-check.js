@@ -41,7 +41,7 @@ async function main() {
     await wp.locator("#locq").fill("Denver");
     await wp.locator('[data-loc]').first().waitFor();
     await wp.locator('[data-loc]').first().click();
-    await until(() => wp.locator(".big").textContent().then(t => /Where are you/.test(t) && true), "location picked");
+    await until(() => wp.evaluate(() => mods.general.settings.place === "Denver"), "location picked");
     await wp.locator('[data-act="wiznext"]').click(); // Location -> Calendar
     await wp.locator("#wcname").fill("Family");
     await wp.locator("#wcurl").fill("https://example.invalid/family.ics");
@@ -655,8 +655,11 @@ async function main() {
       const f = document.getElementById("pvf");
       return f && f.contentWindow && typeof f.contentWindow.dashEdit === "function" && f.contentWindow.document.querySelector('[data-mod]');
     }), "preview iframe ready");
+    // Exercise clicking "Edit on screen" right as a preview reload starts (e.g. after a debounced save finishes):
+    // Controls must wait for the reload to finish booting and then open the 3-pane studio instead of dropping the click.
+    await dp.evaluate(() => pvLoad());
     await dp.locator("#pvedit").click();
-    await until(() => dp.evaluate(() => pvWin().dashEditing() && document.body.classList.contains("editing-desk") && !document.getElementById("insp").hidden), "3-pane PC studio entered");
+    await until(() => dp.evaluate(() => !PV.loading && pvWin().dashEditing() && document.body.classList.contains("editing-desk") && !document.getElementById("insp").hidden), "3-pane PC studio entered");
     const pvFrame = dp.frameLocator("#pvf");
     await pvFrame.locator('.eslot[data-slot="ms3"]').waitFor();
 
@@ -739,8 +742,8 @@ async function main() {
     await until(() => dp.evaluate(() => pvWin().curPg().slots.find(s => s.id === "ms3").x === 24), "Ctrl+Z undid ms3 nudge");
 
     // Mouse drag of ms3 onto the right half of ms2 offers Stack and combines both tiles; Ctrl+Z unstacks
-    const ms2Box = await pvFrame.locator('.eslot[data-slot="ms2"]').boundingBox();
-    const ms3Pre = await pvFrame.locator('.eslot[data-slot="ms3"]').boundingBox();
+    const ms2Box = await until(() => pvFrame.locator('.eslot[data-slot="ms2"]').boundingBox(), "ms2 bounding box");
+    const ms3Pre = await until(() => pvFrame.locator('.eslot[data-slot="ms3"]').boundingBox(), "ms3 bounding box before stack");
     await dp.mouse.move(ms3Pre.x + ms3Pre.width / 2, ms3Pre.y + ms3Pre.height / 2);
     await dp.mouse.down();
     await dp.mouse.move(ms2Box.x + ms2Box.width * 0.75, ms2Box.y + ms2Box.height / 2, { steps: 10 });

@@ -101,6 +101,7 @@ async function runSuite(suiteName, fn) {
       isMobile = false,
       userAgent = "",
       useFixtures = false,
+      demoTime = null,
       realSaves = false,
       stubFullscreen = hasTouch,
       interceptReports = false,
@@ -116,7 +117,8 @@ async function runSuite(suiteName, fn) {
     }
     const initParts = [];
     if (useFixtures) {
-      const flags = realSaves ? "window.__DEMO_SAVE_CONFIG = true; window.__DEMO_REAL_NOTES = true;\n" : "";
+      let flags = realSaves ? "window.__DEMO_SAVE_CONFIG = true; window.__DEMO_REAL_NOTES = true;\n" : "";
+      if (demoTime) flags += "window.__DEMO_TIME = " + JSON.stringify(new Date(demoTime).toISOString()) + ";\n";      // demo events are placed relative to this, not to the machine's date
       initParts.push("if (!location.pathname.startsWith('/tile-frame')) {\n" + flags + fixtures + "\n}");
     }
     if (stubFullscreen) initParts.push("Element.prototype.requestFullscreen = function () { return Promise.resolve(); };");
@@ -235,12 +237,15 @@ async function touchSession(ctx, page, opts = {}) {
   };
   const centre = async loc => {
     await loc.first().waitFor({ state: "visible", timeout: 15000 });   // slow runners: the target may not be drawn yet
-    const b = await loc.first().boundingBox();
-    assert.ok(b && b.width > 0 && b.height > 0, "target has no visible bounding box");
+    await loc.first().scrollIntoViewIfNeeded().catch(() => {});
+    const b = await until(() => loc.first().boundingBox().then(r => (r && r.width > 0 && r.height > 0 ? r : null)), "target bounding box", 15000);
     return [b.x + b.width / 2, b.y + b.height / 2];
   };
   return { cdp, touch, tap, hold, drag, swipe, cancelDrag, centre };
 }
+
+const boxOf = (loc, what = "element bounding box", ms = 10000) =>
+  until(() => loc.first().boundingBox().then(r => (r && r.width > 0 && r.height > 0 ? r : null)), what, ms);
 
 function assertNoOverlap(boxes, label = "boxes") {
   for (let i = 0; i < boxes.length; i++) {
@@ -260,7 +265,7 @@ function assertInViewport(box, viewport, label = "element", tol = 2) {
 }
 
 module.exports = {
-  root, fixtures, py, freePort, sleep, until,
+  root, fixtures, py, freePort, sleep, until, boxOf,
   makeDataDir, startServer, startFakeHA, runSuite, touchSession,
   assertNoOverlap, assertInViewport,
 };

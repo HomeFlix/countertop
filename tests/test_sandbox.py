@@ -25,6 +25,7 @@ ct = importlib.util.module_from_spec(spec)
 sys.argv = ["countertop.py"]
 spec.loader.exec_module(ct)
 sbx, tf = ct.sandbox, ct.tilefetch
+from server import screenwatch as sw  # noqa: E402
 FIXTURES = ROOT / "tests" / "fixtures" / "community-tiles"
 
 POLICY = ("sandbox allow-scripts; default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src data: blob:; "
@@ -50,6 +51,9 @@ class Base(unittest.TestCase):
         sbx.SBX_SESSIONS.clear()
         sbx.SBX_BOOTS.clear()
         sbx.SBX_NOTES.clear()
+        sbx.SBX_DROPS.clear()
+        sw.EVENTS.clear()
+        sw.LAST.clear()
         tf.FETCH_CACHE.clear()
 
 
@@ -243,6 +247,70 @@ class SafeMode(Base):
         sbx.sandbox_beat({"session": "ok12", "showing": ["x" * 500] * 50, "notes": ["n"] * 30}, "x", 1)
         s = sbx.SBX_SESSIONS["ok12"]
         self.assertEqual((len(s["showing"]), len(s["showing"][0])), (20, 60))
+
+
+    def test_a_screen_that_said_it_was_leaving_isnt_blamed_on_a_tile(self):
+        self.beat(t=1000)
+        sw.record_events("10.0.0.9", {"name": "fullscreen-exit"}, now=1010)
+        self.assertFalse(sbx.safe_freeze_check(now=1040))
+        self.assertFalse(sbx.safe_mode()["on"])
+
+    def test_a_screen_that_keeps_dropping_and_starting_again_isnt_blamed_on_a_tile(self):
+        for i, t in enumerate((1000, 5000)):
+            self.beat("drop%d" % i, t=t)
+            sbx.safe_freeze_check(now=t + 40)
+            self.assertTrue(sbx.safe_mode()["on"])
+            sbx.sandbox_beat({"session": "back%d" % i, "boot": True}, "10.0.0.9", 1, now=t + 100)
+            self.assertFalse(sbx.safe_mode()["on"])
+        self.beat("drop3", t=9000)
+        sbx.safe_freeze_check(now=9040)
+        self.assertFalse(sbx.safe_mode()["on"])
+
+
+class ScreenWatch(Base):
+    def capture(self):
+        lines = []
+        self.addCleanup(setattr, sw, "log_entry", sw.log_entry)
+        sw.log_entry = lines.append
+        return lines
+
+    def test_a_quiet_screen_is_logged_once_with_the_last_thing_it_saw(self):
+        lines = self.capture()
+        sw.note_beat("10.0.0.9", {"up": 5000, "vis": "visible", "fs": True, "audio": True}, now=1000)
+        sw.record_events("10.0.0.9", {"name": "audio-paused"}, now=1050)
+        self.assertEqual(sw.check(now=1100), [])
+        self.assertEqual(sw.check(now=1200), ["10.0.0.9"])
+        self.assertEqual(sw.check(now=1300), [])
+        self.assertEqual(len(lines), 1)
+        t = lines[0]["result"]
+        self.assertIn("went quiet", t)
+        self.assertIn("audio-paused", t)
+        self.assertIn("page visible, full screen, audio playing", t)
+        sw.note_beat("10.0.0.9", {"up": 20}, now=3000)
+        self.assertIn("is back after 33 minutes, on a new page", lines[1]["result"])
+
+    def test_without_an_event_it_says_so(self):
+        lines = self.capture()
+        sw.note_beat("10.0.0.9", {"vis": "visible"}, now=1000)
+        sw.check(now=1500)
+        self.assertIn("without saying why", lines[0]["result"])
+
+    def test_events_ride_along_with_a_check_in_without_doubling(self):
+        sw.record_events("10.0.0.9", {"name": "hidden"}, now=1000)
+        sw.note_beat("10.0.0.9", {"ev": [["hidden", 0.5], ["blur", 20]]}, now=1001)
+        self.assertEqual(sorted(n for t, n in sw.EVENTS["10.0.0.9"]), ["blur", "hidden"])
+        self.assertTrue(sw.left_before("10.0.0.9", 990))
+        self.assertFalse(sw.left_before("10.0.0.9", 1002))
+
+    def test_routine_audio_ended_is_ignored_while_audio_stopped_counts_as_leaving(self):
+        lines = self.capture()
+        sw.note_beat("10.0.0.9", {"vis": "visible", "audio": True}, now=1000)
+        sw.record_events("10.0.0.9", {"name": "audio-ended"}, now=1050)
+        self.assertFalse(sw.left_before("10.0.0.9", 990))
+        sw.check(now=1300)
+        self.assertIn("without saying why", lines[0]["result"])
+        sw.record_events("10.0.0.9", {"name": "audio-stopped"}, now=1400)
+        self.assertTrue(sw.left_before("10.0.0.9", 1350))
 
 
 class Routes(Base):

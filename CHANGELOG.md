@@ -2,6 +2,18 @@
 
 Each version gets a section here. The newest is on top. Install a version from the [releases page](https://github.com/kizit/countertop/releases); Docker and Unraid use the `ghcr.io/kizit/countertop` image with the same tag.
 
+## v0.8.1 (2026-11-28)
+
+### New
+- **Live cam captions.** A new Closed captions setting (Off by default) hides YouTube's captions on live cams, such as muted news streams that show them on their own. Turn it On to show them. Captions burned into the video itself can't be hidden.
+- **Photo frame captions.** Choose which parts of the caption show: the album name, the date, and the photo count. The date follows your region setting.
+
+### Fixed
+- **Community tiles after a power cut.** If a screen loses power while showing a community tile, tiles turn back on by themselves when it starts again.
+- **Why a screen went away.** The log now records the last things a screen's page saw before it stopped checking in (hidden, closing, frozen, full screen left, audio stopped), with a dated line saying so, and safe mode no longer blames a community tile when the device itself took the screen away.
+- **Live cam taps.** Taps on a live cam now reach the dashboard instead of the video.
+- **Steadier checks.** The theme comparison test no longer depends on the date it runs on.
+
 ## v0.8.0 (2026-11-25)
 
 ### New

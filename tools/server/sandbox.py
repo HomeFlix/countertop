@@ -21,6 +21,7 @@ import threading
 import time
 import zlib
 
+from server import screenwatch
 from server.core import HERE, WORK
 from server.tilekeys import MAX_SECRETS, clean_secret, key_states, secrets_of
 
@@ -35,6 +36,8 @@ MAX_FRAMES = 6                 # frames a screen runs at once (the Echo test: 6 
 BEAT_EVERY = 5                 # seconds between the dashboard's check-ins while a community tile shows
 SILENT_FOR = 30                # seconds of quiet after which the server decides the screen froze
 SBX_RELOADS, SBX_RELOAD_WINDOW = 3, 600
+SBX_DROPS = {}                 # screen address -> times it went quiet and then started a fresh page
+SBX_DROPS_MAX, SBX_DROPS_WINDOW = 2, 3 * 86400     # after 2 of those in 3 days, a quiet screen is the screen leaving, not a tile
 SBX_MAX_CODE = 64 * 1024
 
 SBX_FEEDS = ("wx", "aqi", "events", "notes", "team", "photos", "sales")
@@ -466,6 +469,7 @@ def sandbox_beat(body, ip, version, now=None):
         # so it was cut off and not stuck on a tile. If a tile really does freeze it again, safe mode comes back.
         s = set_safe_mode(False)
         SBX_NOTES.append({"at": now, "text": "A screen stopped checking in and then started again, so community tiles were turned back on."})
+        SBX_DROPS.setdefault(ip, []).append(now)
     if body.get("boot") and not body.get("clean") and not s["on"]:
         with SBX_LOCK:
             same = [t for t, v in SBX_BOOTS if now - t < SBX_RELOAD_WINDOW and v == version]
@@ -486,6 +490,13 @@ def safe_freeze_check(now=None):
             del SBX_SESSIONS[sid]
         for sid, s in quiet:
             s["tripped"] = True
+    # a screen that reported it was leaving (page hidden or closing, full screen left, audio stopped) after its last
+    # check-in wasn't stuck on a tile, and one that keeps dropping and starting again is being taken away by the device
+    gone = [(sid, s) for sid, s in quiet if screenwatch.left_before(s.get("ip"), s["at"] - 120)
+            or len([t for t in SBX_DROPS.get(s.get("ip"), []) if now - t < SBX_DROPS_WINDOW]) >= SBX_DROPS_MAX]
+    for sid, s in gone:
+        SBX_NOTES.append({"at": now, "text": "A screen went quiet, but it looks like the device took it away, not a tile, so community tiles stay on."})
+    quiet = [q for q in quiet if q not in gone]
     if quiet and not safe_mode()["on"]:
         sid, s = quiet[0]
         SBX_TRIP_IP[0] = s.get("ip")

@@ -6,14 +6,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const {
-  root, sleep, makeDataDir, startServer, runSuite,
+  root, sleep, until, makeDataDir, startServer, runSuite,
 } = require("./pw-helper");
 
 async function main() {
   const problems = [], probeHits = [];
+  const FIXED = new Date(2026, 10, 25, 18, 0, 0);
   await runSuite("browser-check", async ({ openContext, watchErrors, onCleanup }) => {
     const data = makeDataDir("check"); // disables night.on so checks never flake between 22:00 and 04:00
     onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const cfgFile = path.join(data, "dashboard.json");
+    const baseCfg = fs.readFileSync(cfgFile, "utf8");
     const gallery = path.join(data, "gallery-index.json");        // Library > Community reads this instead of the real gallery
     fs.writeFileSync(gallery, JSON.stringify({ countertop: "gallery", format: 1, updated: "2026-11-22", revoked: [], items: [
       { id: "themes/calm", kind: "theme", name: "Calm", description: "", author: "someone", version: 1, updated: "2026-11-22",
@@ -25,6 +28,12 @@ async function main() {
     const srv = await startServer(data, { COUNTERTOP_GALLERY_URL: pathToFileURL(gallery).href });
     onCleanup(() => srv.stop());
     const base = srv.base;
+
+    const setLangFr = () => {
+      const d = JSON.parse(baseCfg);
+      d.modules.general.settings.lang = "Français";
+      fs.writeFileSync(cfgFile, JSON.stringify(d));
+    };
 
     const pages = [
       ["dashboard", "/dash/content", { width: 1920, height: 1080 }],
@@ -39,17 +48,14 @@ async function main() {
       if (t.lang !== "fr") throw new Error("html lang is " + JSON.stringify(t.lang) + ", not fr");
       const fr = Object.values(JSON.parse(fs.readFileSync(path.join(root, "tools", "lang", "fr.json"), "utf8"))).filter(w => w.length > 4 && !/[{]/.test(w));
       if (!fr.some(w => t.text.includes(w))) throw new Error("no French words on the screen");
-    }, () => {
-      const f = path.join(data, "dashboard.json"), d = JSON.parse(fs.readFileSync(f, "utf8"));
-      d.modules.general.settings.lang = "Français";
-      fs.writeFileSync(f, JSON.stringify(d));
-    }]);
+    }, setLangFr]);
     // a tile's own lang block: the Tempo tile brings its French labels with it
     pages.push(["Tempo tile in French", "/dash/content?solo=tempo", { width: 960, height: 640 }, async page => {
+      await until(() => page.evaluate(() => document.body.textContent.includes("Aujourd'hui")), "French Tempo labels");
       const text = await page.evaluate(() => document.body.textContent);
       for (const w of ["Aujourd'hui", "Bleu", "Rouge", "Heures creuses", "0,1325"])
         if (!text.includes(w)) throw new Error("missing " + JSON.stringify(w) + " in " + JSON.stringify(text.slice(0, 300)));
-    }]);
+    }, setLangFr]);
     // the editor on a portrait screen edits a portrait page: a tall canvas on a 32x48 grid. Moving a box there gives
     // the page its own portrait arrangement and leaves landscape as it was; turning the screen shows the 48x32 grid.
     pages.push(["editor, portrait", "/dash/content?preview=1", { width: 1080, height: 1920 }, async page => {
@@ -74,10 +80,7 @@ async function main() {
     // Library > Effects opened straight from a fresh Controls session: the live preview beside it loads, so Play works
     pages.push(["library effects preview", "/control", { width: 1280, height: 900 }, async page => {
       await page.evaluate(() => libOpen("effects"));
-      await sleep(2500);
-      const r = await page.evaluate(() => { const f = document.getElementById("libpv"); return { src: f && f.getAttribute("src"), fun: !!(f && f.contentWindow && f.contentWindow.FUN) }; });
-      if (!r.src) throw new Error("the Effects preview never started loading");
-      if (!r.fun) throw new Error("the Effects preview loaded without its effects engine");
+      await until(() => page.evaluate(() => { const f = document.getElementById("libpv"); return !!(f && f.getAttribute("src") && f.contentWindow && f.contentWindow.FUN); }), "Effects preview ready");
     }]);
     // Library > Community: the gallery's items show, and Download puts a copy in the Library (and only then)
     pages.push(["library community", "/control", { width: 1280, height: 900 }, async page => {
@@ -86,8 +89,7 @@ async function main() {
       const r = await page.evaluate(() => ({ cards: document.querySelectorAll("#lib .lc").length, mine: looks().length, fx: mineList().length }));
       if (r.cards !== 3) throw new Error("Community shows " + r.cards + " items, not 3");
       await page.evaluate(() => document.querySelector('#lib .lc[data-id="themes/calm"]').click());
-      await sleep(600);
-      if (!(await page.$('#lib [data-l="c-dl"]'))) throw new Error("an item's page has no Download button");
+      await until(() => page.$('#lib [data-l="c-dl"]'), "Download button");
       if (await page.evaluate(() => looks().length) !== r.mine) throw new Error("opening an item changed the Library");
       await page.evaluate(() => document.querySelector('#lib [data-l="c-dl"]').click());
       await page.waitForFunction(() => looks().some(t => t.gallery) && document.querySelector('#lib [data-l="c-rm"]'), null, { timeout: 8000 }).catch(() => {});
@@ -102,10 +104,9 @@ async function main() {
     // Countertop without it offers it from Community, and grants and keys never travel
     pages.push(["community tile in a shared layout", "/control", { width: 1280, height: 900 }, async page => {
       await page.evaluate(() => libOpen("community"));
-      await sleep(1500);
+      await page.waitForFunction(() => document.querySelectorAll("#lib .lc").length >= 3, null, { timeout: 15000 });
       await page.evaluate(() => libGo("community", "c:tiles/hello-there"));
-      await sleep(300);
-      if (!/Nothing beyond its own box/.test(await page.textContent("#lib .ctperms"))) throw new Error("the permission list is missing");
+      await until(() => page.textContent("#lib .ctperms").then(t => /Nothing beyond its own box/.test(t || "")).catch(() => false), "permission list");
       await page.click('#lib [data-l="c-dl"]');
       await page.waitForFunction(() => DEFS["hello-there"] && DEFS["hello-there"].community, null, { timeout: 5000 });
       const r = await page.evaluate(() => {
@@ -147,9 +148,10 @@ async function main() {
     const probe = (id, nonce) => `<script>fetch("${base}/mine-probe/${id}-http${nonce}").catch(() => {});new Image().src = "${base}/mine-probe/${id}-img${nonce}";` +
       `fetch("https://probe.test/mine-probe/${id}-https${nonce}").catch(() => {});</script>`;
     pages.push(["Your own tile network limit", "/dash/content", { width: 1920, height: 1080 }, async page => {
-      await sleep(1500);
       const hit = k => probeHits.some(u => k.endsWith("-") ? u.includes("/mine-probe/" + k) : u.endsWith("/mine-probe/" + k));
       const want = ["mA-http", "mA-img", "mA-https", "mB-https", "mD-https"], never = ["mB-http", "mB-img", "mD-http", "mD-img", "mC-"];
+      await until(() => want.every(hit), "initial probe hits");
+      await sleep(500);
       const wrong = want.filter(k => !hit(k)).map(k => "missing " + k).concat(never.filter(hit).map(k => "unexpected " + k));
       if (wrong.length) throw new Error(wrong.join(", ") + " | saw " + probeHits.join(" "));
       const note = await page.evaluate(() => [MODULES.mA.editNote(), MODULES.mB.editNote()]);
@@ -159,12 +161,13 @@ async function main() {
       if (!run) throw new Error("the shared tile shows no Run button");
       if (await page.$$eval(".m-mine iframe.mine", f => f.length) !== 3) throw new Error("the shared tile's code is already in a frame");
       await run.click();
-      await sleep(1500);
+      await until(() => hit("mC-https"), "mC https probe after Run");
+      await sleep(500);
       if (!hit("mC-https") || hit("mC-http") || hit("mC-img")) throw new Error("after Run the shared tile reached: " + probeHits.filter(u => u.includes("mC-")).join(" "));
-      const t = JSON.parse(fs.readFileSync(path.join(data, "dashboard.json"), "utf8")).modules.tiles.settings.items.find(x => x.id === "mC");
+      const t = JSON.parse(fs.readFileSync(cfgFile, "utf8")).modules.tiles.settings.items.find(x => x.id === "mC");
       if (t.review || t.lan) throw new Error("Run wasn't saved as it should be: " + JSON.stringify(t));
     }, () => {
-      const f = path.join(data, "dashboard.json"), d = JSON.parse(fs.readFileSync(f, "utf8"));
+      const d = JSON.parse(baseCfg);
       const own = (id, extra) => Object.assign({ id, type: "custom", name: id, settings: { html: probe(id, ""), frame: true } }, extra);
       const main = d.modules.pages.settings.items.find(p => p.id === "main");
       main.slots = ["mA", "mB", "mC", "mD"].map((id, i) => ({ id: "ms" + i, x: (i % 2) * 24, y: Math.floor(i / 2) * 16, w: 24, h: 16, mod: id }));
@@ -172,7 +175,7 @@ async function main() {
         .concat([own("mA", { lan: true }), own("mB"), own("mC", { review: true }), own("mD", { lan: true })]);
       d.lanTiles = { ids: ["mA"], code: [] };
       d.schema = 3;
-      fs.writeFileSync(f, JSON.stringify(d));
+      fs.writeFileSync(cfgFile, JSON.stringify(d));
     }]);
     // a shared layout's Your own tile comes in waiting for Run, and never with the mark, whatever the file says
     pages.push(["shared layout with its own code", "/control", { width: 1280, height: 900 }, async page => {
@@ -188,10 +191,24 @@ async function main() {
       if (!clock || clock.review) throw new Error("a tile without code shouldn't wait for Run: " + JSON.stringify(clock));
     }]);
 
+    const waitReady = async (page, url) => {
+      if (url.startsWith("/control")) {
+        await until(() => page.evaluate(() => typeof mods === "object" && !!mods.pages && typeof libOpen === "function"), "Controls ready");
+      } else if (url.startsWith("/dash/content")) {
+        await until(() => page.evaluate(() => !!document.querySelector("[data-mod]")), "dashboard tiles drawn");
+      } else if (url.startsWith("/bench")) {
+        await until(() => page.evaluate(() => !!window.bench), "bench ready");
+      } else if (url.startsWith("/list")) {
+        await until(() => page.evaluate(() => document.body.innerText.trim().length > 0), "phone list ready");
+      }
+      await sleep(300);
+    };
+
     for (const [name, url, viewport, check, before] of pages) {
+      fs.writeFileSync(cfgFile, baseCfg);   // each case starts from the clean demo config
       if (before) before();
       const context = await openContext({
-        base, viewport, useFixtures: true, realSaves: true, interceptReports: true, label: name,
+        base, viewport, useFixtures: true, demoTime: FIXED, realSaves: true, interceptReports: true, label: name,
       });
       // what Your own tile code reached (see the network limit check): registered last, so it answers first
       await context.route("**/mine-probe/**", route => {
@@ -214,7 +231,7 @@ async function main() {
         ignoreConsole: text => (name === "sandbox test page" || /\/mine-probe\//.test(text)) && /Content Security Policy|sandboxed/.test(text),
       });
       await page.goto(base + url, { waitUntil: "load" });
-      await sleep(4000);                    // let tiles render and take a turn or two
+      await waitReady(page, url);
       if (check) await check(page).catch(e => problems.push(name + ": " + e.message));
       const bad = problems.some(p => p.startsWith(name + ":"));
       console.log((bad ? "✗ " : "✓ ") + name);
