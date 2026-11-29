@@ -93,6 +93,7 @@ The built-in effects are drawn by code, so they can't be shared as files.
 - **Taken down.** If the gallery takes something down, Community tells you. It stays in your Library and keeps working until you remove it.
 - Everything is checked again when you download it, the same way as a file from a friend. Effects have no code in them.
 - Countertop reads the gallery's list only when you open Community (and when you press Refresh), keeps it for ten minutes, and sends nothing about your install.
-- **Submit yours** opens the gallery's submission form. Paste a share code (Share, then Copy share code); it's checked right away and reviewed before it appears.
+- **Share yours** (and **Share on the Countertop website** on the share pages and in Tile Studio) opens the [Countertop website](https://countertop-site.kizit.workers.dev/submit/) with your layout, theme, effect or tile filled in. You don't need a GitHub account. The item travels in the address after the `#`, which your browser never sends to a server, and nothing is uploaded until you press Submit on that page. It's checked, reviewed by a person, and shared under the MIT license with the name you enter. If the item is too big for an address, Countertop copies the share code for you to paste there. **Or submit on GitHub** opens the gallery's form for people who prefer it.
+- The website's address is set in one place (`SUBMIT_URL` in `tools/server/community.py`); set `COUNTERTOP_SUBMIT_URL` to point somewhere else.
 
 Layouts with a Tile Studio tile or a *Your own tile* (tiles that run their own code) can't be in the gallery yet. Submit the tile itself instead, from Tile Studio.

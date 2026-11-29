@@ -6,7 +6,7 @@
 //   - write a tile: the preview draws it, a mistake shows in the problems list, Save keeps it, Add puts it on a page
 //   - a tile file: Copy as text and import it again, waiting for Let it run
 //   - a shared layout carries the code of a tile made here, and it arrives waiting for Let it run
-//   - Submit opens the gallery's form with the tile filled in
+//   - Share on the website opens its submit page with the tile filled in; the GitHub form is still there
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/studio-check.js
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -345,11 +345,17 @@ async function main() {
     await ctl.evaluate(id => stuOpen(id), hello);
     await ctl.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return null; }; });
     await ctl.locator('#lib [data-l="s-submit"]').click();
-    const sub = new URL(await until(() => ctl.evaluate(() => window.__opened[0]), "the gallery form"));
+    const site = new URL(await until(() => ctl.evaluate(() => window.__opened[0]), "the website's submit page"));
+    assert.equal(site.origin + site.pathname, "https://countertop-site.kizit.workers.dev/submit/");
+    const shared = JSON.parse(Buffer.from(new URLSearchParams(site.hash.slice(1)).get("code").slice(4).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    assert.equal(shared.id, "hello-there");
+    console.log("✓ Share on the website opens its submit page with the tile filled in (after the #)");
+    await ctl.locator('#lib [data-l="s-submit-gh"]').click();
+    const sub = new URL(await until(() => ctl.evaluate(() => window.__opened[1]), "the GitHub form"));
     assert.equal(sub.origin + sub.pathname, "https://github.com/kizit/countertop-gallery/issues/new");
     assert.match(sub.searchParams.get("title"), /Hello there/);
     assert.equal(JSON.parse(sub.searchParams.get("code")).id, "hello-there");
-    console.log("✓ Submit opens the gallery form with the tile filled in");
+    console.log("✓ Or submit on GitHub still opens the gallery form with the tile filled in");
 
     // --- a shared layout carries the code ---
     await ctl.evaluate(() => save(true));

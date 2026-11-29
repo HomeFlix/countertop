@@ -464,7 +464,7 @@ function shareScreen(key){
   h += sec("Name", '<div class="row"><input type="text" data-sh="name" maxlength="80" value="' + esc(SHARE.name) + '" style="flex:1"></div>');
   if (kind === "theme") h += sec("Category", '<div class="row"><select data-sh="category" style="flex:1"><option value="">None</option>' + THEMELIB.CATEGORIES.map(c => '<option' + (SHARE.category === c ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select></div>', "Helps people find it in the community gallery. Optional.");
   h += sec("What it\'s for", '<div class="row"><textarea data-sh="desc" maxlength="500" rows="2" style="flex:1" placeholder="' + (kind === "theme" ? "Warm and dim for evenings." : "Pumpkins and bats for October.") + '">' + esc(SHARE.desc) + '</textarea></div>');
-  h += sec("", (ECHO ? "" : '<button class="btnrow blue" data-sha="download">Download file</button>') + '<button class="btnrow' + (ECHO ? " blue" : "") + '" data-sha="copy">Copy share code</button><button class="btnrow" data-sha="submit">Submit to the gallery</button>');
+  h += sec("", (ECHO ? "" : '<button class="btnrow blue" data-sha="download">Download file</button>') + '<button class="btnrow' + (ECHO ? " blue" : "") + '" data-sha="copy">Copy share code</button><button class="btnrow" data-sha="submit">Share on the Countertop website</button><button class="btnrow" data-sha="submitgh">Or submit on GitHub</button>', SITE_NOTE);
   h += sec("Share code", '<div class="row"><textarea class="code" readonly data-sh="code" rows="3" style="flex:1;font-size:12px;word-break:break-all">' + esc(libCode(pkg)) + '</textarea></div>', "The same " + what + " as text, for pasting into a message.");
   return h;
 }
@@ -587,7 +587,7 @@ function lookClick(t){
   if (d.lact){ lookAction(d.lact, d.id); return true; }
   if (d.fxa){ fxAction(d.fxa, d.id); return true; }
   if (d.tia){ themeImpAction(d.tia); return true; }
-  if (d.sha){ const pkg = sharePack(SHARE.key); if (!pkg) return true; if (d.sha === "download") fileSave(pkg, pkg.countertop); else if (d.sha === "submit") gallerySubmit(SHARE.name.trim() || pkg.name, libCode(pkg)); else textCopy(document.querySelector('[data-sh="code"]'), "Share code copied"); return true; }
+  if (d.sha){ const pkg = sharePack(SHARE.key); if (!pkg) return true; if (d.sha === "download") fileSave(pkg, pkg.countertop); else if (d.sha === "submit") siteSubmit(libCode(pkg)); else if (d.sha === "submitgh") gallerySubmit(SHARE.name.trim() || pkg.name, libCode(pkg)); else textCopy(document.querySelector('[data-sh="code"]'), "Share code copied"); return true; }
   if (d.fxd && d.fxdv !== undefined){ fxDraftSet(d.fxd, d.fxdv); return true; }
   if (d.fxd === "spin"){ fxDraftSet("spin", !(FXDRAFT && FXDRAFT.spin !== false)); return true; }
   if (d.ract){ ruleAction(d.ract, d.id, t); return true; }
