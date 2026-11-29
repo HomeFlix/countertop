@@ -21,9 +21,10 @@ async function main() {
     const srv = await startServer(data);
     onCleanup(() => srv.stop());
     const cfg = async () => (await (await fetch(srv.base + "/config")).json()).modules.look.settings;
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, label: "tstudio" });
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, useFixtures: true, realSaves: true, label: "tstudio" });
+    const errs = [];
     const ctl = await ctx.newPage();
-    watchErrors(ctl, [], { prefix: "ctl", ignoreConsole: t => /reported: config: TypeError: Failed to fetch/.test(t) });
+    watchErrors(ctl, errs, { prefix: "ctl", ignoreConsole: t => /reported: config: TypeError: Failed to fetch/.test(t) });
     const uploads = [];
     ctl.on("request", r => { if (/wallpaper/.test(r.url()) && r.method() !== "GET") uploads.push(r.url()); });
     await ctl.goto(srv.base + "/control", { waitUntil: "load" });
@@ -234,8 +235,9 @@ async function main() {
     assert.equal(out.pkg.values.bg, "Gradient");
     assert.equal(out.read, "Retro"); assert.equal(out.bad, "", "an unknown category is dropped on the way in");
     assert.ok(/data-sh="category"/.test(out.html) && ["Minimalist", "Cozy", "Retro", "Seasonal", "Nature", "Futuristic", "High Contrast"].every(c => out.html.includes(c)));
+    assert.deepEqual(errs, [], "unexpected errors in theme-studio-check");
     console.log("✓ Theme Studio checks what it's given, keeps the draft flow, and keeps local things home");
   });
   process.exit(ok ? 0 : 1);
 }
-main();
+main().catch(e => { console.error(e); process.exit(1); });

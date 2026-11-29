@@ -28,7 +28,7 @@ async function main() {
     const srv = await startServer(data);
     onCleanup(() => srv.stop());
 
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 800 }, label: "textcolors" });
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 800 }, useFixtures: true, realSaves: true, label: "textcolors" });
     const errs = [];
     const dash = await ctx.newPage();
     watchErrors(dash, errs, { prefix: "dash" });

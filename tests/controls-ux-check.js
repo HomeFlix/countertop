@@ -41,7 +41,7 @@ async function main() {
     await wp.locator("#locq").fill("Denver");
     await wp.locator('[data-loc]').first().waitFor();
     await wp.locator('[data-loc]').first().click();
-    await until(() => wp.locator(".big").textContent().then(t => /Where are you/.test(t) && true), "location picked");
+    await until(() => wp.evaluate(() => mods.general.settings.place === "Denver"), "location picked");
     await wp.locator('[data-act="wiznext"]').click(); // Location -> Calendar
     await wp.locator("#wcname").fill("Family");
     await wp.locator("#wcurl").fill("https://example.invalid/family.ics");

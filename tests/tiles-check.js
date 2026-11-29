@@ -49,6 +49,7 @@ async function mockTileApis(ctx, base) {
 }
 
 async function main() {
+  const FIXED = new Date(2026, 10, 25, 18, 0, 0);
   await runSuite("tiles-check", async ({ openContext, watchErrors, onCleanup }) => {
     const data = makeDataDir("tiles");
     onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
@@ -56,7 +57,7 @@ async function main() {
     onCleanup(() => srv.stop());
 
     // 1. Controls loads every tile file into Library DEFS (no silent syntax/global errors swallowed)
-    const ctlCtx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, useFixtures: true, interceptReports: true, label: "controls-defs" });
+    const ctlCtx = await openContext({ base: srv.base, viewport: { width: 1280, height: 900 }, useFixtures: true, demoTime: FIXED, interceptReports: true, label: "controls-defs" });
     const ctlErrors = [];
     const ctl = await ctlCtx.newPage();
     watchErrors(ctl, ctlErrors, { prefix: "controls" });
@@ -72,7 +73,7 @@ async function main() {
     console.log("✓ Controls loads all " + TILE_TYPES.length + " built-in tile files into DEFS");
 
     // 2. Render every built-in tile via ?solo=<type>&still=1 in landscape (1920x1080)
-    const soloCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, interceptReports: true, label: "solo-tiles" });
+    const soloCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, demoTime: FIXED, interceptReports: true, label: "solo-tiles" });
     await mockTileApis(soloCtx, srv.base);
     const soloErrors = [];
     const page = await soloCtx.newPage();
@@ -114,7 +115,7 @@ async function main() {
     console.log("✓ key tiles render cleanly in portrait (1080×1920)");
 
     // 3. Demo dashboard grid geometry: no overlapping boxes, all in viewport (landscape + portrait)
-    const gridCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, interceptReports: true, label: "grid-geometry" });
+    const gridCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, demoTime: FIXED, interceptReports: true, label: "grid-geometry" });
     const gridErrors = [];
     const gp = await gridCtx.newPage();
     watchErrors(gp, gridErrors, { prefix: "grid" });
@@ -161,7 +162,7 @@ async function main() {
     const regSrv = await startServer(regData);
     onCleanup(() => regSrv.stop());
 
-    const regCtx = await openContext({ base: regSrv.base, viewport: { width: 1080, height: 1920 }, useFixtures: true, interceptReports: true, label: "portrait-reflow" });
+    const regCtx = await openContext({ base: regSrv.base, viewport: { width: 1080, height: 1920 }, useFixtures: true, demoTime: FIXED, interceptReports: true, label: "portrait-reflow" });
     const regErrors = [];
     const rp = await regCtx.newPage();
     watchErrors(rp, regErrors, { prefix: "reg" });

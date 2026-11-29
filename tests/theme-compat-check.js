@@ -34,11 +34,15 @@ async function main() {
     // the Dinner tile follows the time of day (a Dessert idea has no "uses something on your list" line after 19:30), so the clock is fixed, and the demo calendar is placed around the same moment (otherwise it follows the machine's date)
     await ctx.clock.install({ time: FIXED });
     const page = await ctx.newPage();
-    watchErrors(page, [], { prefix: "dash" });
+    const errs = [];
+    watchErrors(page, errs, { prefix: "dash" });
     const ids = ["default"].concat(Object.keys(CUSTOM));
+    const want = WRITE ? null : JSON.parse(fs.readFileSync(SNAP, "utf8"));
     const got = {};
-    const builtins = await (async () => { await page.goto(srv.base + "/dash/content", { waitUntil: "load" }); return page.evaluate(() => THEMELIB.L.map(t => t.id)); })();
-    for (const id of builtins.concat(ids)) {
+    const toCheck = WRITE
+      ? (await (async () => { await page.goto(srv.base + "/dash/content", { waitUntil: "load" }); return page.evaluate(() => THEMELIB.L.map(t => t.id)); })()).concat(ids)
+      : Object.keys(want);
+    for (const id of toCheck) {
       await page.goto(srv.base + "/dash/content?still=1&theme=" + id, { waitUntil: "load" });
       await until(() => page.evaluate(() => document.querySelectorAll(".card").length > 3), "cards for " + id);
       await page.waitForTimeout(400);
@@ -57,8 +61,8 @@ async function main() {
         return out;
       }, [PROPS, SIZE_PROPS]);
     }
+    assert.deepEqual(errs, [], "unexpected errors while checking theme compatibility");
     if (WRITE) { fs.writeFileSync(SNAP, JSON.stringify(got, null, 1) + "\n"); console.log("wrote " + SNAP); return; }
-    const want = JSON.parse(fs.readFileSync(SNAP, "utf8"));
     for (const id in want) {
       assert.ok(got[id], "theme " + id + " was checked");
       const diff = Object.keys(want[id]).filter(k => JSON.stringify(want[id][k]) !== JSON.stringify(got[id][k]));
@@ -68,4 +72,4 @@ async function main() {
   });
   process.exit(ok ? 0 : 1);
 }
-main();
+main().catch(e => { console.error(e); process.exit(1); });
