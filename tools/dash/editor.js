@@ -152,7 +152,7 @@ function selectTile(id){
   if (name !== EDIT.page) goEditPage(name); else { stackTick(); edPaint(true); }
 }
 function editEnter(sel){
-  if (EDIT.on || SOLO || TRIAL_ID) return;
+  if (EDIT.on || SOLO || TRIAL_ID || !CFG) return;
   if (TRIAL){        // not while a layout is being tried: Save would keep it. Point at the banner instead.
     const b = document.getElementById("trialbar");
     if (b && b.animate) b.animate([{transform:"translateX(-50%) scale(1.12)"}, {transform:"translateX(-50%) scale(1)"}], 450);
@@ -186,6 +186,7 @@ async function editExit(save){
     }catch(e){ $("edhint").textContent = "Didn't save: " + e.message; edHostSync("Didn't save: " + e.message, "warn"); return; }
   }
   EDIT.on = false; edHostSync();
+  window.dashReady = false;
   // a clean start, on the page that was being edited; also what the screen does when the saved layout changes
   const u = new URL(location.href);
   u.searchParams.delete("edit"); u.searchParams.set("page", EDIT.page || "main");
