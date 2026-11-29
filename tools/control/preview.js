@@ -1,5 +1,5 @@
 /* ---------- preview (on a computer; on the Echo the screen itself is the preview) ---------- */
-const PV = {w:1920, h:1080, page:0, theme:"", editing:false, navManual:null, flip:false};
+const PV = {w:1920, h:1080, page:0, theme:"", editing:false, loading:false, loadGen:0, editWant:false, navManual:null, flip:false};
 function pvWin(){ try{ return $("pvf").contentWindow; }catch(e){ return null; } }
 function pvFit(){
   const box = $("pvbox"), f = $("pvf"), bar = $("pvbar");
@@ -41,8 +41,21 @@ function pvApplyNav(){
 }
 function pvCur(){ try{ const w = pvWin(); return Math.max(0, w.pageList().indexOf(w.dashPage())); }catch(e){ return 0; } }      // the page showing, as its place in the tabs
 function pvName(){ try{ return pvWin().dashPage(); }catch(e){ return ""; } }
+function pvReady(){
+  if (PV.loading) return false;
+  try{ const w = pvWin(); return !!(w && w.dashReady && typeof w.dashEdit === "function"); }catch(e){ return false; }
+}
+// enter the preview editor now if it has finished loading, or remember the request until the reload finishes
+function pvStartEdit(tile){
+  if (!pvReady()){ if (tile) PV.editTile = tile; else PV.editWant = true; return; }
+  try{ pvWin().dashEdit(true, tile); }catch(e){}
+}
 // the night page only shows while the preview is forced to night, so it isn't a page to come back to
-function pvLoad(){ PV.page = pvName() === "night" ? 0 : pvCur(); $("pvf").src = "/dash/content?preview=1" + (PV.trial ? "&trial=" + PV.trial : "") + (PV.theme ? "&theme=" + PV.theme : "") + (PV.night ? "&night=1" : "") + "&t=" + Date.now(); }
+function pvLoad(){
+  if (!PV.loading) PV.page = pvName() === "night" ? 0 : pvCur();
+  PV.loading = true; PV.loadGen++;
+  $("pvf").src = "/dash/content?preview=1" + (PV.trial ? "&trial=" + PV.trial : "") + (PV.theme ? "&theme=" + PV.theme : "") + (PV.night ? "&night=1" : "") + "&pv=" + PV.loadGen + "&t=" + Date.now();
+}
 function pvTabs(){
   if (PV.editing) return;
   let L = ["main"];
@@ -57,6 +70,31 @@ window.dashSetup = kind => {
   stack = ["root", "src:" + kind]; show(); scrollTo(0, 0);
 };
 window.dashSaved = () => { toast("Layout saved", "ok"); load(); };
+// called by the preview iframe once boot() has loaded settings and drawn the dashboard
+window.dashPreviewReady = (w, gen) => {
+  if (ECHO) return;
+  if (w && w !== pvWin()) return;
+  if (PV.loading && gen !== PV.loadGen) return;          // a newer pvLoad() is already on its way
+  PV.loading = false;
+  pvDesktopSync();
+  try{
+    if (!savePending()){
+      if (PV.editTile){ const tile = PV.editTile; PV.editTile = PV.editPage = ""; PV.editWant = false; pvWin().dashEdit(true, tile); }      // a tile just added from the Library
+      else if (PV.editPage){ const id = PV.editPage; PV.editPage = ""; PV.editWant = false; act("edit", id); }
+      else {
+        if (PV.page) pvWin().showPage(PV.page);
+        if (PV.editWant){ PV.editWant = false; pvWin().dashEdit(true); }
+      }
+    } else if (PV.editWant){
+      PV.editWant = false;
+      if (PV.page) pvWin().showPage(PV.page);
+      pvWin().dashEdit(true);
+    } else if (PV.page){
+      pvWin().showPage(PV.page);
+    }
+  }catch(e){}
+  pvTabs();
+};
 // desktop 3-pane studio sync: called by tools/dash/editor.js whenever editor state updates in desktop mode
 window.dashDeskSync = st => {
   if (ECHO) return;
@@ -205,7 +243,10 @@ if (!ECHO){
     clearTimeout(pvRes); pvRes = setTimeout(() => { try{ pvWin().dashPause(false); }catch(e){} }, 400);
   };
   addEventListener("scroll", pvHold, {passive:true}); addEventListener("wheel", pvHold, {passive:true});
-  $("pvedit").addEventListener("click", () => { try{ pvWin().dashEditing() ? pvWin().dashEdit(false) : pvWin().dashEdit(true); }catch(e){} });
+  $("pvedit").addEventListener("click", () => {
+    if (!pvReady()){ PV.editWant = true; return; }
+    try{ pvWin().dashEditing() ? pvWin().dashEdit(false) : pvWin().dashEdit(true); }catch(e){}
+  });
   $("pvsize").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pvSize(b); });
   $("pvnav").addEventListener("click", () => { PV.navManual = document.body.classList.contains("nav-collapsed"); pvApplyNav(); requestAnimationFrame(pvFit); });
   $("pvgrid").addEventListener("click", () => { try{ pvWin().dashHostGrid(); }catch(e){} });
@@ -229,16 +270,9 @@ if (!ECHO){
   document.body.classList.add("desk");
   $("pv").hidden = false;
   $("pvf").addEventListener("load", () => {
-    if (PV.editing) window.dashDeskSync({editing:false});
+    let ed = false; try{ ed = pvWin().dashEditing(); }catch(e){}
+    if (PV.editing && !ed) window.dashDeskSync({editing:false});
     pvDesktopSync();
-    setTimeout(() => {
-      pvDesktopSync();
-      try{
-        if (PV.editTile){ const tile = PV.editTile; PV.editTile = PV.editPage = ""; pvWin().dashEdit(true, tile); }      // a tile just added from the Library
-        else if (PV.editPage){ const id = PV.editPage; PV.editPage = ""; act("edit", id); } else if (PV.page) pvWin().showPage(PV.page);
-      }catch(e){}
-      pvTabs();
-    }, 1200);
   });
   $("pvpage").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;

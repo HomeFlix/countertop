@@ -1,0 +1,1 @@
+- **Edit on screen after saving.** Clicking "Edit on screen" in Controls while the preview is reloading after a save now waits for the reload to finish and opens the editor, instead of ignoring the click or closing the editor right away.

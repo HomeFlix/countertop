@@ -46,7 +46,7 @@ async function main() {
     const legacy = (await cfg()).legacy;
     assert.deepEqual(Object.keys(legacy), ["own_cam"]);
 
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, label: "dashboard" });
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, realSaves: true, label: "dashboard" });
     const fetches = [];
     await ctx.route(srv.base + "/tile-fetch*", r => {
       const q = new URL(r.request().url()).searchParams;

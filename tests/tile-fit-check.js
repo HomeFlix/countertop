@@ -11,11 +11,12 @@ const assert = require("node:assert/strict");
 const { root, until, makeDataDir, startServer, runSuite } = require("./pw-helper");
 
 const TILE_TYPES = fs.readdirSync(path.join(root, "tools", "tiles")).filter(f => f.endsWith(".js")).map(f => f.slice(0, -3)).sort();
-// FIT_THEME=tRoomy (or tCompact) renders the tiles in a theme with that spacing, on the first screen size only: tiles must still fit
-// when a theme changes the gap and the padding inside tiles (the theme options test covers the grid itself)
-const FIT_THEME = process.env.FIT_THEME || "";
-const SCREENS = FIT_THEME ? [[1920, 1080]] : [[1920, 1080], [1280, 800]];
-const THEME_Q = FIT_THEME ? "&theme=" + FIT_THEME : "";
+// FIT_THEME=tRoomy (or a comma-separated list like tRoomy,tCompact) renders tiles in each named theme at 1920x1080;
+// "default" (or empty FIT_THEME) renders the default theme at both 1920x1080 and 1280x800.
+const FIT_THEMES = (process.env.FIT_THEME || "").split(",").map(s => s.trim()).filter(Boolean);
+const RUNS = (FIT_THEMES.length ? FIT_THEMES : ["default"]).flatMap(t =>
+  t === "default" ? [{ theme: "", W: 1920, H: 1080 }, { theme: "", W: 1280, H: 800 }] : [{ theme: t, W: 1920, H: 1080 }]
+);
 const MIN_TEXT = 12;      // px, as drawn
 const MIN_TOUCH = 28;     // px, shortest side of a button (listed only)
 
@@ -64,23 +65,18 @@ async function main() {
     onCleanup(() => srv.stop());
 
     const notes = { clipped: [], small: [] };
-    let checked = 0, skipped = 0, marked = 0;
+    let checked = 0, skipped = 0, marked = 0, SIZE = null;
     const failures = [];
-    for (const [W, H] of SCREENS) {
-      const ctx = await openContext({ base: srv.base, viewport: { width: W, height: H }, useFixtures: true, interceptReports: true, label: "fit-" + W });
+    for (const { theme, W, H } of RUNS) {
+      const themeQ = theme ? "&theme=" + encodeURIComponent(theme) : "";
+      const ctx = await openContext({ base: srv.base, viewport: { width: W, height: H }, useFixtures: true, interceptReports: true, label: "fit-" + (theme || "default") + "-" + W });
       const errors = [];
       const pages = await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { const p = await ctx.newPage(); watchErrors(p, errors, { prefix: "fit" }); return p; }));
-      const jobs = [];
-      for (const type of TILE_TYPES) {
-        // the tile's own sizes come from its definition: read them once
-        jobs.push(type);
+      if (!SIZE) {
+        await pages[0].goto(srv.base + "/dash/content?preview=1&solo=" + TILE_TYPES[0] + "&still=1", { waitUntil: "load" });
+        await until(() => pages[0].evaluate(() => typeof TYPES === "object" && Object.keys(TYPES).length > 10), "tile types", 8000);
+        SIZE = await pages[0].evaluate(() => Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, t.size || [12, 8, 8, 6]])));
       }
-      const sizesOf = async page => {
-        await page.goto(srv.base + "/dash/content?preview=1&solo=" + TILE_TYPES[0] + "&still=1", { waitUntil: "load" });
-        await until(() => page.evaluate(() => typeof TYPES === "object" && Object.keys(TYPES).length > 10), "tile types", 8000);
-        return page.evaluate(() => Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, t.size || [12, 8, 8, 6]])));
-      };
-      const SIZE = await sizesOf(pages[0]);
       const work = [];
       for (const type of TILE_TYPES) {
         const [w, h, mw, mh] = SIZE[type] || [12, 8, 8, 6];
@@ -91,14 +87,14 @@ async function main() {
       await Promise.all(pages.map(async page => {
         for (let j; (j = next++) < work.length;) {
           const { type, label, sw, sh } = work[j];
-          await page.goto(srv.base + "/dash/content?preview=1&solo=" + encodeURIComponent(type) + "&w=" + sw + "&h=" + sh + "&still=1" + THEME_Q, { waitUntil: "load" });
+          await page.goto(srv.base + "/dash/content?preview=1&solo=" + encodeURIComponent(type) + "&w=" + sw + "&h=" + sh + "&still=1" + themeQ, { waitUntil: "load" });
           let res = null;
           try { res = await until(() => page.evaluate(inspect, [MIN_TEXT, MIN_TOUCH]).then(r => (r.missing ? null : r)), type + " " + label, 8000); } catch (e) { skipped++; continue; }
           await page.waitForTimeout(250);
           res = await page.evaluate(inspect, [MIN_TEXT, MIN_TOUCH]);
           if (res.missing) { skipped++; continue; }
-          checked++; if (process.env.FITDEBUG) console.log(type, label, JSON.stringify(res));
-          const tag = type + " " + label + " " + sw + "x" + sh + " @" + W + "x" + H;
+          checked++; if (process.env.FITDEBUG) console.log(theme || "default", type, label, JSON.stringify(res));
+          const tag = (theme ? theme + " " : "") + type + " " + label + " " + sw + "x" + sh + " @" + W + "x" + H;
           if (res.keep) {
             marked++;
             for (const b of res.bad) failures.push(tag + ": " + b);
@@ -107,11 +103,11 @@ async function main() {
           if (res.small.length) notes.small.push(tag + ": " + res.small.slice(0, 3).join(", "));
         }
       }));
-      assert.deepEqual(errors, [], "errors while rendering tiles at " + W + "x" + H);
+      assert.deepEqual(errors, [], "errors while rendering tiles (" + (theme || "default") + ") at " + W + "x" + H);
       await ctx.close();
     }
     // a decoration that bleeds past the card (the photo frame's blurred backdrop) must not shrink the tile
-    {
+    if (RUNS.some(r => !r.theme)) {
       const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "fit-deco" });
       const page = await ctx.newPage();
       await page.goto(srv.base + "/dash/content?preview=1&solo=countdown&w=12&h=8&still=1", { waitUntil: "load" });

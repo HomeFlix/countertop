@@ -12,6 +12,10 @@ on:
         type: string
         required: true
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -61,6 +65,11 @@ jobs:
             if curl -fs http://127.0.0.1:8090/status > status.json; then break; fi
             sleep 2
           done
+          if [ ! -s status.json ]; then
+            echo "server did not start; server.log:"
+            cat "$HOME/Library/Application Support/Countertop/server.log" 2>/dev/null || true
+            exit 1
+          fi
           cat status.json
           python3 - <<'PY'
           import json
@@ -71,12 +80,15 @@ jobs:
           PY
           test -f "$HOME/Library/Application Support/Countertop/dashboard.json"
           osascript -e 'quit app "Countertop"' || pkill -x Countertop
-          sleep 3
-          if curl -fs http://127.0.0.1:8090/status >/dev/null; then echo "server still running after quit"; exit 1; fi
+          for i in $(seq 1 16); do
+            if ! curl -fs http://127.0.0.1:8090/status >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          if curl -fs http://127.0.0.1:8090/status >/dev/null 2>&1; then echo "server still running after quit"; exit 1; fi
 
       - name: Keep the build (pull requests)
         if: github.event_name != 'release' && !inputs.tag
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Countertop-mac-${{ matrix.name }}
           path: dist/*.zip

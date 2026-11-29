@@ -420,8 +420,10 @@ async function boot(){
   FEEDS.forEach(([f, every]) => setInterval(f, every * 1000));
   // ?page=<name>: back from Controls on the page you left. ?edit=1 (Controls' "Edit the screen" on the Echo): open the
   // editor on that page once the tiles have drawn
-  const back = new URLSearchParams(location.search).get("page"), bi = back ? pageList().indexOf(back) : -1;
+  const qs = new URLSearchParams(location.search), back = qs.get("page"), bi = back ? pageList().indexOf(back) : -1, pvGen = +(qs.get("pv") || 0);
   if (bi > 0 && !PREVIEW) showPage(bi);
   if (/[?&]edit=1/.test(location.search) && !PREVIEW) setTimeout(() => editEnter(null), 900);
   if (back || /[?&]edit=1/.test(location.search)) history.replaceState(null, "", location.pathname);
+  window.dashReady = true;
+  if (PREVIEW) try{ window.parent.dashPreviewReady && window.parent.dashPreviewReady(window, pvGen); }catch(e){}
 }
