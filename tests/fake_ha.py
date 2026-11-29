@@ -29,6 +29,7 @@ START = {
 EXTRAS = {
     "scene.movie_night": {"state": "unknown", "attributes": {"friendly_name": "Movie night"}},
     "vacuum.robot": {"state": "docked", "attributes": {"friendly_name": "Robot vacuum"}},
+    "vacuum.garage_bot": {"state": "cleaning", "attributes": {"friendly_name": "Garage vacuum"}},
     "media_player.living_room": {"state": "paused", "attributes": {"friendly_name": "Living room speaker", "media_title": "Morning mix"}},
     "climate.living_room": {"state": "heat", "attributes": {"friendly_name": "Living room", "current_temperature": 68, "temperature": 70, "hvac_modes": ["off", "heat", "cool"], "min_temp": 50, "max_temp": 90}},
     "sensor.outside_temperature": {"state": "41", "attributes": {"friendly_name": "Outside", "unit_of_measurement": "°F", "device_class": "temperature"}},

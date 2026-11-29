@@ -53,7 +53,7 @@ Tile("planes", {
       const id = "p" + (p.reg || p.flight || p.lat).toString().replace(/\W/g, ""); seen.add(id);
       let e = map.querySelector('[data-p="' + id + '"]');
       if (!e){ e = document.createElement("div"); e.className = "pl"; e.dataset.p = id; map.appendChild(e); }
-      e.innerHTML = '<span style="display:inline-block;transform:rotate(' + ((p.track || 0) - 45) + 'deg)">✈️</span><b>' + esc(p.flight || p.type || "") + '</b>';
+      e.innerHTML = '<span style="display:inline-block;transform:rotate(' + ((p.track || 0) - 45) + 'deg)"><i data-fx="✈\uFE0E" style="font-style:normal">✈️</i></span><b>' + esc(p.flight || p.type || "") + '</b>';
       const px = 50 + p.dx / R * 49, py = 50 - p.dy / R * 49;
       e.style.left = px + "%"; e.style.top = py + "%";
       e.classList.toggle("lf", px > 62); e.classList.toggle("up", py > 85);   // labels stay inside the map

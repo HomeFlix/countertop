@@ -1,0 +1,1 @@
+- **Buttons and markers with No emoji or Simple symbols.** Play, pause, previous, next and refresh buttons and the plane and Space station markers no longer go blank, and Sun & Moon names sunrise and sunset once.
