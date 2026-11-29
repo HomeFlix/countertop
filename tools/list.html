@@ -13,7 +13,13 @@
   body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
     padding:max(16px,env(safe-area-inset-top)) 16px 40px}
   h1{font-size:24px;font-weight:600;margin:4px 0 14px}
-  h2{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:22px 0 8px;font-weight:600}
+  h2{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:22px 0 8px;font-weight:600;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  h2 small{font-size:12px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--faint)}
+  #listbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+  #listbar[hidden]{display:none}
+  #listbar button{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;background:var(--card);color:var(--dim);border:1px solid var(--line);font-weight:500;font-size:15px}
+  #listbar button.on{background:var(--accent);color:#0b1520;border-color:var(--accent);font-weight:600}
+  #listbar button span{opacity:.72;margin-left:5px;font-size:13px}
   form{display:flex;gap:8px}
   input,textarea{flex:1;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);
     border-radius:12px;padding:12px 14px;outline:none}
@@ -24,7 +30,7 @@
   ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   li{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
   li:last-child{border-bottom:0}
-  li .box{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--faint)}
+  li .box{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;font-size:14px;color:#0b1520;font-weight:700}
   li.done .box{background:var(--accent);border-color:var(--accent)}
   li .tx{flex:1}
   li.done .tx{color:var(--faint);text-decoration:line-through}
@@ -37,12 +43,14 @@
 <body>
 <h1>Countertop list</h1>
 
+<div id="listbar" hidden></div>
+
 <form id="add" autocomplete="off">
   <input id="item" placeholder="Add an item…" maxlength="80" enterkeyhint="done">
   <button>Add</button>
 </form>
 
-<h2 id="lname">Grocery list</h2>
+<h2><span id="lname">Grocery list</span><small id="lmeta"></small></h2>
 <ul id="items"><li class="empty">Loading…</li></ul>
 <div class="row"><button class="ghost" id="clear">Clear checked</button></div>
 
@@ -54,26 +62,74 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let noteDirty = false;
+let noteDirty = false, curList = new URLSearchParams(location.search).get("list") || "", allLists = [], curDaily = false;
+function renderTabs(){
+  const bar = $("listbar");
+  if (allLists.length < 2){ bar.hidden = true; bar.innerHTML = ""; return; }
+  bar.hidden = false;
+  bar.innerHTML = allLists.map(l => {
+    const on = l.id === curList;
+    const badge = l.total ? (l.daily ? (l.total - l.count) + "/" + l.total : l.count) : "";
+    return '<button type="button" class="' + (on ? "on" : "") + '" data-lid="' + esc(l.id) + '">' + esc(l.name) +
+      (badge !== "" ? '<span>' + esc(badge) + '</span>' : "") + '</button>';
+  }).join("");
+}
 function render(d){
+  if (d.id) curList = d.id;
+  curDaily = !!d.daily;
   const items = (d.items || []).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
   $("items").innerHTML = items.length ? items.map(i =>
-    '<li class="' + (i.done ? "done" : "") + '" data-id="' + esc(i.id) + '"><span class="box"></span><span class="tx">' +
+    '<li class="' + (i.done ? "done" : "") + '" data-id="' + esc(i.id) + '"><span class="box">' + (i.done ? "✓" : "") + '</span><span class="tx">' +
     esc(i.text) + '</span>' + (d.readonly ? '' : '<button class="x" data-del="1" aria-label="Remove">×</button>') + '</li>').join("")
     : '<li class="empty">Nothing on the list.</li>';
   if (!noteDirty) $("note").value = d.note || "";
-  $("lname").textContent = d.source === "pushed" ? d.list + " (kept in " + (d.via || "another app") + ")" : d.source === "url" ? d.list + " (read from " + (d.via || "the web") + ")" : d.source === "local" ? d.list + " (on this dashboard)" : d.list ? d.list + " (synced with Reminders)" : "Grocery list";
+  const label = d.source === "pushed" ? d.list + " (kept in " + (d.via || "another app") + ")"
+    : d.source === "url" ? d.list + " (read from " + (d.via || "the web") + ")"
+    : d.source === "local" ? d.list + (curDaily ? " (daily checklist)" : " (on this dashboard)")
+    : d.list ? d.list + " (synced with Reminders)" : "Grocery list";
+  $("lname").textContent = label;
+  const done = items.filter(i => i.done).length;
+  $("lmeta").textContent = curDaily ? (items.length ? done + " / " + items.length + " done · resets at 00:00" : "resets at 00:00") : "";
+  $("item").placeholder = curDaily ? "Add something for today…" : "Add an item…";
+  $("clear").textContent = curDaily ? "Untick all" : "Clear checked";
   $("add").hidden = $("clear").hidden = !!d.readonly;
   $("status").textContent = (d.error ? (d.source === "pushed" || d.source === "url" ? "" : "Reminders error: ") + d.error + " · " : "") + "Updated " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  if (curList){
+    const hit = allLists.find(l => l.id === curList);
+    if (hit){ hit.total = items.length; hit.count = items.length - done; hit.daily = curDaily; }
+    renderTabs();
+  }
+}
+async function loadLists(){
+  try{
+    const r = await fetch("/lists", {cache:"no-store"});
+    if (!r.ok) return;
+    const j = await r.json();
+    allLists = Array.isArray(j.lists) ? j.lists : [];
+    if (curList && !allLists.some(l => l.id === curList)) curList = j.default || "";
+    if (!curList && j.default) curList = j.default;
+    renderTabs();
+  }catch(e){}
 }
 async function call(body){
   try{
-    const r = body
-      ? await fetch("/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)})
-      : await fetch("/notes", {cache:"no-store"});
+    const url = curList ? "/notes?list=" + encodeURIComponent(curList) : "/notes";
+    const payload = body ? (curList ? Object.assign({list:curList}, body) : body) : null;
+    const r = payload
+      ? await fetch("/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
+      : await fetch(url, {cache:"no-store"});
     render(await r.json());
   }catch(e){ $("status").textContent = "Can't reach the dashboard server"; }
 }
+$("listbar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-lid]"); if (!b) return;
+  const lid = b.getAttribute("data-lid");
+  if (!lid || lid === curList) return;
+  curList = lid; noteDirty = false;
+  try{ const u = new URL(location.href); u.searchParams.set("list", lid); history.replaceState(null, "", u); }catch(err){}
+  renderTabs();
+  call();
+});
 $("add").addEventListener("submit", e => {
   e.preventDefault();
   const v = $("item").value.trim();
@@ -87,12 +143,12 @@ $("items").addEventListener("click", e => {
   const id = li.getAttribute("data-id");
   call(e.target.getAttribute("data-del") ? {op:"remove", id} : {op:"toggle", id});
 });
-$("clear").addEventListener("click", () => call({op:"clear_done"}));
+$("clear").addEventListener("click", () => call({op: curDaily ? "reset" : "clear_done"}));
 $("note").addEventListener("input", () => { noteDirty = true; });
 $("savenote").addEventListener("click", () => { noteDirty = false; call({op:"note", text:$("note").value}); });
 $("clrnote").addEventListener("click", () => { noteDirty = false; $("note").value = ""; call({op:"note", text:""}); });
-call();
-setInterval(() => { if (!document.hidden) call(); }, 10e3);
+loadLists().then(() => call());
+setInterval(() => { if (!document.hidden) loadLists().then(() => call()); }, 10e3);
 </script>
 </body>
 </html>

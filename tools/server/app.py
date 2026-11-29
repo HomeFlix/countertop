@@ -157,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(code, body, "application/javascript; charset=utf-8", {"X-Content-Type-Options": "nosniff"})
         elif p == "/meals":
             q = parse_qs(urlparse(self.path).query)
-            self._json(meal_ideas(q.get("meal", ["dinner"])[0], q.get("diet", ["Anything"])[0], q.get("src", [""])[0]))
+            self._json(meal_ideas(q.get("meal", ["dinner"])[0], q.get("diet", ["Anything"])[0], q.get("src", [""])[0], q.get("list", [""])[0]))
         elif p == "/cams":
             ids = [x for x in parse_qs(urlparse(self.path).query).get("ids", [""])[0].split(",") if x]
             self._json(live_cams(ids))
@@ -215,13 +215,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 since = 0
             self._json(tiledata.changed(since, live_tiles()))
+        elif p == "/lists":
+            self._json(lists_summary())
         elif p == "/notes":
             q = parse_qs(urlparse(self.path).query)
             lid = (q.get("list") or [""])[0].strip()
-            if lid and local_list_source(lid):
-                self._json(local_list_view(lid))
-            else:
-                self._json(notes_view())
+            self._json(list_view(lid or None))
         elif p == "/list":
             self._send(200, named((HERE / "list.html").read_bytes(), self._dash_name()), "text/html; charset=utf-8")
         elif re.fullmatch(r"/starters/[a-z]+\.jpg", p) and (HERE / p[1:]).is_file():
@@ -355,15 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(out, code)
         elif p == "/notes":
             lid = str(body.get("list") or "").strip()
-            if lid and local_list_source(lid):
-                self._json(local_list_apply(lid, body))
-            elif pushed_list() and body.get("op") in ("add", "toggle", "remove", "clear_done"):
-                self._json(notes_view())          # the list is kept in another app: read-only here
-            elif reminders_list_name() and body.get("op") in ("add", "toggle", "remove", "clear_done"):
-                self._json(reminders_apply(body))
-            else:
-                notes_apply(body)
-                self._json(notes_view())
+            self._json(list_apply(lid or None, body))
         else:
             self._send(404)
 
@@ -554,7 +545,7 @@ from server.pages import named, page, page_files  # noqa: E402
 from server.community import community_index, gallery_url  # noqa: E402
 from server import commtiles  # noqa: E402
 from server.library import trial_add, trial_apply, trial_screen, trial_stop, trial_version  # noqa: E402
-from server.lists import list_push, local_list_apply, local_list_source, local_list_view, notes_apply, notes_view, pushed_list, reminders_apply, reminders_list_name, reminders_loop  # noqa: E402
+from server.lists import list_apply, list_push, list_view, lists_summary, reminders_loop  # noqa: E402
 from server.sources import SOURCES_FILE, SOURCE_KINDS, sources_apply, sources_load, sources_public  # noqa: E402
 from server.status import diagnostics_zip, redact, status_view, update_check, update_loop  # noqa: E402
 from server.upgrades import migrate_v3  # noqa: E402

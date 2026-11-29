@@ -138,7 +138,7 @@ def dashboard_screen(saved=None):
 # ---------- keeping settings safe ----------
 # dashboard.json carries a "schema" number. Each upgrade below runs once, in order, for files saved
 # before it existed; add a step (and bump CONFIG_SCHEMA) whenever the stored shape changes.
-CONFIG_SCHEMA = 4
+CONFIG_SCHEMA = 5
 BACKUP_DIR = WORK / "backups"
 BACKUP_KEEP = 12              # rolling copies of dashboard.json, newest kept
 BACKUP_EVERY = 15 * 60        # at most one routine copy per 15 minutes (Controls saves on every change)

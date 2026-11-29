@@ -4,7 +4,7 @@ The List tile can show a list that lives somewhere else. In **Controls > Setup >
 
 | Kept in | How it works | Updates | Needs |
 |---|---|---|---|
-| **This dashboard** | Add and tick items on the phone page at `/list` | Instantly | Nothing |
+| **This dashboard** | Add and tick items on the List tile, in Controls → Lists, or on the phone page at `/list` (which switches between all your lists); turn on the midnight reset for a daily checklist | Instantly | Nothing |
 | **Apple Reminders** | The server reads the Reminders app itself | Every 2 minutes | The server runs on a Mac |
 | **Sent from another app** | A helper or Shortcut sends the list to the server | Seconds to minutes | One of the options below |
 | **A web address** | The server reads a list that's published online | Every 5 minutes | A link anyone with it can open |

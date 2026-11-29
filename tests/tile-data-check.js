@@ -18,6 +18,7 @@ async function main() {
   for (const f of fs.readdirSync(path.join(root, "demo", "work"))) fs.copyFileSync(path.join(root, "demo", "work", f), path.join(data, f));
   // put two Daily to-do tiles on the main page
   const cfgFile = path.join(data, "dashboard.json"), cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8"));
+  cfg.schema = 5;         // keep these explicit daily tiles on this.store rather than running the old-settings migration
   const m = cfg.modules;
   m.tiles.settings.items.push({ id: "daily_a", type: "daily", name: "Morning", settings: {} }, { id: "daily_b", type: "daily", name: "Evening", settings: {} });
   const main = m.pages.settings.items.find(p => p.id === "main");

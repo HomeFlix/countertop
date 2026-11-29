@@ -69,6 +69,52 @@ class LocalListsTest(unittest.TestCase):
             self.assertTrue(ct.local_list_view("groc")["items"][0]["done"])        # other lists keep theirs
             self.assertEqual(len(ct.local_list_view("chores")["items"]), 1)        # items stay
 
+    def test_second_local_list_starts_empty(self):
+        # only the first local list inherits legacy work/notes.json; a 2nd list starts clean
+        self.assertEqual(ct.local_list_view("chores")["items"], [])
+        self.assertEqual([i["text"] for i in ct.local_list_view("groc")["items"]], ["Milk", "Eggs"])
+
+    def test_multiple_external_lists_by_id(self):
+        lists = [
+            {"id": "p1", "name": "Costco", "kind": ct.PUSHED, "pushKey": "k1"},
+            {"id": "p2", "name": "Hardware", "kind": ct.PUSHED, "pushKey": "k2"},
+            {"id": "groc", "name": "Grocery", "kind": "This dashboard"},
+            {"id": "chores", "name": "Chores", "kind": "This dashboard", "daily": True},
+        ]
+        ct.PUSHED_FILE.unlink(missing_ok=True)
+        with ct.patch_everywhere("sources_load", lambda *a, **k: {"lists": lists}):
+            self.assertEqual(ct.list_push({"key": "k1", "items": ["Paper towels"], "via": "Shortcut"})[0], 200)
+            self.assertEqual(ct.list_push({"key": "k2", "items": ["Screws", "Tape"], "via": "Mac"})[0], 200)
+            v1 = ct.list_view("p1")
+            v2 = ct.list_view("p2")
+            self.assertEqual([i["text"] for i in v1["items"]], ["Paper towels"])
+            self.assertEqual([i["text"] for i in v2["items"]], ["Screws", "Tape"])
+            self.assertTrue(v2["readonly"])
+            # read-only list refuses add, still keeps pinned note
+            after = ct.list_apply("p2", {"op": "add", "text": "Nails"})
+            self.assertEqual([i["text"] for i in after["items"]], ["Screws", "Tape"])
+            # lists_summary exposes all lists with counts and no secrets
+            summ = ct.lists_summary()
+            self.assertEqual([x["id"] for x in summ["lists"]], ["p1", "p2", "groc", "chores"])
+            self.assertEqual(summ["lists"][1]["count"], 2)
+            for row in summ["lists"]:
+                self.assertNotIn("pushKey", row)
+                self.assertNotIn("url", row)
+
+    def test_shopping_list_skips_daily_checklist(self):
+        lists = [
+            {"id": "chores", "name": "Morning", "kind": "This dashboard", "daily": True},
+            {"id": "groc", "name": "Grocery", "kind": "This dashboard"},
+        ]
+        with ct.patch_everywhere("sources_load", lambda *a, **k: {"lists": lists}):
+            ct.local_list_apply("chores", {"op": "add", "text": "Make bed"})
+            ct.local_list_apply("groc", {"op": "add", "text": "Garlic"})
+            shop = ct.shopping_list_view()
+            self.assertEqual(shop["id"], "groc")
+            self.assertEqual([i["text"] for i in shop["items"]], ["Garlic"])
+            # explicit list id still works
+            self.assertEqual(ct.shopping_list_view("chores")["id"], "chores")
+
     def test_not_a_dashboard_list(self):
         self.assertIsNone(ct.local_list_source("nope"))
 

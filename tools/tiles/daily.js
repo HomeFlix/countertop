@@ -1,6 +1,7 @@
-/* Daily to-do: a checklist kept by this tile itself (the tile API's this.store). Ticks clear each morning; the items stay. */
+/* Daily to-do: retired in favor of List + daily checklists (Controls → Lists). Existing tiles are migrated on load
+   (schema 5); this file stays hidden so older layouts/tests that explicitly name "daily" still run cleanly. */
 Tile("daily", {
-  api:1, uses:["store"],
+  api:1, uses:["store"], hidden:true,
   title:"Daily to-do", cat:"Lists & food", size:[12, 10, 8, 6], every:60,
   desc:"A checklist for the day that lives on this tile: add things right on the screen, tap to tick them off. Each morning the ticks clear and the items stay, ready for the new day. Every Daily to-do tile keeps its own list.",
   settings:{

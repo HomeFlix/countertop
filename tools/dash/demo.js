@@ -23,7 +23,12 @@ function demoJSON(u){
     {summary:"Soccer practice", start:iso(day(0), 18, 30)}, {summary:"Dentist", start:iso(day(1), 9)},
     {summary:"Book club", start:iso(day(2), 19)}, {summary:"Farmers market", start:iso(day(4), 0).slice(0, 10), allDay:true},
     {summary:"Movie night", start:iso(day(5), 20)}]};
-  if (/^\/notes/.test(u)) return {list:"Grocery", source:"reminders", note:"", items:["Milk", "Eggs", "Bread", "Coffee", "Bananas", "Pasta"].map((t, i) => ({id:"d" + i, text:t, done:false}))};
+  if (/^\/notes/.test(u)){
+    if (/[?&]daily=1\b/.test(location.search)) return {id:"daily", list:"Daily checklist", source:"local", daily:true, readonly:false, note:"", items:[
+      {id:"d0", text:"Take vitamins", done:true}, {id:"d1", text:"Water the plants", done:false},
+      {id:"d2", text:"Walk the dog", done:false}, {id:"d3", text:"Pack lunches", done:true}]};
+    return {id:"groc", list:"Grocery", source:"reminders", daily:false, readonly:false, note:"", items:["Milk", "Eggs", "Bread", "Coffee", "Bananas", "Pasta"].map((t, i) => ({id:"d" + i, text:t, done:false}))};
+  }
   if (/^\/sales/.test(u)) return {watching:30, at:Math.floor(now / 1000), deals:[
     {want:"Coffee", why:"onlist", name:"House blend coffee 12 oz", store:"Corner Market", price:"$6.99", now:6.99, usual:8.49},
     {want:"x", why:"usual", name:"Sparkling water 12-pk", store:"Big Box", price:"3/$12.00", now:4, usual:5.29},

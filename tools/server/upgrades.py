@@ -223,8 +223,50 @@ def _upgrade_studio(m):
     return m, isinstance(items, list) and any(isinstance(t, dict) and t.get("type") == "custom" for t in items)
 
 
-CONFIG_UPGRADES = [(1, _upgrade_v3), (2, _upgrade_looks), (3, _upgrade_lan), (4, _upgrade_studio)]
+# Standardized lists (schema 5): Daily to-do is unified with the List tile so checklists live in Controls → Lists
+# and on the phone page (/list) alongside shopping lists. Any existing Daily to-do tile becomes a List tile backed
+# by a new "This dashboard" list with its saved items carried over from tiles/<id>.json.
+def _upgrade_daily_lists(m):
+    items = ((m.get("tiles") or {}).get("settings") or {}).get("items")
+    if not isinstance(items, list):
+        return m, False
+    daily_tiles = [t for t in items if isinstance(t, dict) and t.get("type") == "daily"]
+    if not daily_tiles:
+        return m, False
+    src = sources_load()
+    lists = src.setdefault("lists", [])
+    used_ids = {x.get("id") for x in lists if isinstance(x, dict)}
+    for t in daily_tiles:
+        tid = str(t.get("id") or "")
+        s = t.get("settings") if isinstance(t.get("settings"), dict) else {}
+        lid = "d_" + tid if tid and ("d_" + tid) not in used_ids else _sid()
+        while lid in used_ids:
+            lid = _sid()
+        used_ids.add(lid)
+        name = (t.get("name") or "").strip() or "Daily checklist"
+        lists.append({"id": lid, "name": name, "kind": LOCAL_LIST, "daily": s.get("reset", True) is not False})
+        try:
+            td = tiledata.get(tid) if tid else {}
+        except Exception:
+            td = {}
+        local_list_seed(lid, td.get("items") or [], td.get("day") or None)
+        t["type"] = "list"
+        t["settings"] = {
+            "list": lid,
+            "max": s.get("max", 20),
+            "addBox": s.get("add", True),
+            "done": s.get("done", "Move to the bottom"),
+            "saleTag": False,
+            "deals": False,
+        }
+    sources_write(src)
+    return m, True
+
+
+CONFIG_UPGRADES = [(1, _upgrade_v3), (2, _upgrade_looks), (3, _upgrade_lan), (4, _upgrade_studio), (5, _upgrade_daily_lists)]
 
 
 # names used only inside functions: imported last, so these modules can use each other
-from server.sources import sources_load  # noqa: E402
+from server import tiledata  # noqa: E402
+from server.lists import LOCAL_LIST, local_list_seed  # noqa: E402
+from server.sources import _sid, sources_load, sources_write  # noqa: E402

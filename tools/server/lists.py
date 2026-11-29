@@ -265,38 +265,150 @@ def list_push(body):
     return 200, {"ok": True, "list": target.get("name"), "count": len(items)}
 
 
-def notes_view():
-    d = notes_load()
-    pl = pushed_list()
-    if pl and pl.get("kind") == FROM_URL:
-        got = url_list(pl)
-        return dict(d, items=got.get("items", []), source="url", list=pl.get("name") or "List", via=got.get("host") or "",
-                    pushedAt=got.get("at") or 0, readonly=True, error=got.get("error"))
-    if pl:
-        got = pushed_load().get(pl["id"]) or {}
-        return dict(d, items=got.get("items", []), source="pushed", list=pl.get("name") or "List", via=got.get("via") or "",
-                    pushedAt=got.get("at") or 0, readonly=True,
-                    error=None if got else "Nothing sent yet. Turn on Reminders Sync in the Mac app or set up a Shortcut with this list's sync key.")
-    name = reminders_list_name()
-    if not name:
-        # no list from another app: the phone page at /list (which sends no list id) edits the
-        # first list kept on this dashboard, as it always did with the shared grocery list
-        for L in sources_load().get("lists") or []:
-            if (L.get("kind") or LOCAL_LIST) == LOCAL_LIST:
-                return local_list_view(L["id"])
+def _notes_set_note(text):
+    """Save only the pinned dashboard note in work/notes.json (used when the active list is kept in another app)."""
+    with NOTES_LOCK:
+        d = notes_load()
+        d["note"] = str(text or "").strip()[:240]
+        d["updated"] = int(time.time())
+        NOTES.parent.mkdir(parents=True, exist_ok=True)
+        tmp = NOTES.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1))
+        tmp.replace(NOTES)
         return d
+
+
+def list_source(list_id):
+    """Any list set up in Sources matching list_id, whatever kind it is."""
+    if not list_id:
+        return None
+    for L in sources_load().get("lists") or []:
+        if L.get("id") == list_id:
+            return L
+    return None
+
+
+def list_default_source():
+    """The default list when no list id is named: first external list before Reminders, then Reminders, then first local list."""
+    pl = pushed_list()
+    if pl:
+        return pl
+    for L in sources_load().get("lists") or []:
+        if L.get("kind") == "Apple Reminders" and (L.get("remName") or "").strip():
+            return L
+    for L in sources_load().get("lists") or []:
+        if (L.get("kind") or LOCAL_LIST) == LOCAL_LIST:
+            return L
+    return None
+
+
+def _reminders_view(L, d):
+    name = (L.get("remName") or "").strip() or reminders_list_name()
     with REM_LOCK:
         cutoff = time.time() - 3 * 3600
         REM["done"] = {k: v for k, v in REM["done"].items() if v[1] > cutoff}
         open_ids = {i["id"] for i in REM["items"]}
         done = [{"id": k, "text": v[0], "done": True} for k, v in REM["done"].items() if k not in open_ids]
-        d = dict(d, items=[dict(i) for i in REM["items"]] + done, source="reminders", list=name,
-                 error=REM["error"], took=REM.get("took"))
-    return d
+        return dict(d, id=L.get("id") or "", items=[dict(i) for i in REM["items"]] + done,
+                    source="reminders", list=name or L.get("name") or "Reminders",
+                    daily=False, readonly=False, error=REM["error"], took=REM.get("took"))
 
 
-def reminders_apply(body):
-    name, op, rid = reminders_list_name(), body.get("op"), str(body.get("id") or "")
+def _view_for_source(L):
+    kind = L.get("kind") or LOCAL_LIST
+    if kind == LOCAL_LIST:
+        return local_list_view(L["id"])
+    d = notes_load()
+    if kind == FROM_URL:
+        got = url_list(L)
+        return dict(d, id=L["id"], items=got.get("items", []), source="url", list=L.get("name") or "List",
+                    via=got.get("host") or "", pushedAt=got.get("at") or 0, daily=False, readonly=True, error=got.get("error"))
+    if kind == PUSHED:
+        got = pushed_load().get(L["id"]) or {}
+        return dict(d, id=L["id"], items=got.get("items", []), source="pushed", list=L.get("name") or "List",
+                    via=got.get("via") or "", pushedAt=got.get("at") or 0, daily=False, readonly=True,
+                    error=None if got else "Nothing sent yet. Turn on Reminders Sync in the Mac app or set up a Shortcut with this list's sync key.")
+    if kind == "Apple Reminders":
+        return _reminders_view(L, d)
+    return dict(d, id=L.get("id") or "", list=L.get("name") or "List", daily=False, readonly=False)
+
+
+def list_view(list_id=None):
+    """View a list by id (local or external), or the default list when list_id is empty."""
+    L = list_source(list_id) if list_id else None
+    if L is not None:
+        return _view_for_source(L)
+    default = list_default_source()
+    if default is not None:
+        return _view_for_source(default)
+    name = reminders_list_name()
+    if name:
+        return _reminders_view({"id": "", "name": name, "remName": name}, notes_load())
+    return dict(notes_load(), id="", daily=False, readonly=False)
+
+
+def notes_view():
+    return list_view(None)
+
+
+def shopping_list_view(list_id=None):
+    """The list Meal ideas checks and adds to: the chosen list, else the first non-daily list (preferring a writable one)."""
+    if list_id:
+        L = list_source(list_id)
+        if L is not None:
+            return _view_for_source(L)
+    lists = sources_load().get("lists") or []
+    non_daily = [L for L in lists if not ((L.get("kind") or LOCAL_LIST) == LOCAL_LIST and L.get("daily"))]
+    for L in non_daily:
+        kind = L.get("kind") or LOCAL_LIST
+        if kind == LOCAL_LIST or (kind == "Apple Reminders" and (L.get("remName") or "").strip()):
+            return _view_for_source(L)
+    if non_daily:
+        return _view_for_source(non_daily[0])
+    return list_view(None)
+
+
+def lists_summary():
+    """Public summary of every configured list (no URLs or sync keys), for the phone page switcher."""
+    lists = sources_load().get("lists") or []
+    default = list_default_source()
+    pushed = pushed_load()
+    with LISTS_LOCK:
+        local_all = _lists_load()
+    out = []
+    for L in lists:
+        lid = L.get("id") or ""
+        kind = L.get("kind") or LOCAL_LIST
+        daily = bool(kind == LOCAL_LIST and L.get("daily"))
+        readonly = kind in (PUSHED, FROM_URL)
+        items = None
+        if kind == LOCAL_LIST:
+            rec = local_all.get(lid)
+            if isinstance(rec, dict):
+                rec = _local_list(dict(rec, items=[dict(i) for i in rec.get("items") or []]), daily)
+                items = rec["items"]
+            elif lid == _first_local_id():
+                items = notes_load().get("items") or []
+            else:
+                items = []
+        elif kind == PUSHED:
+            items = (pushed.get(lid) or {}).get("items") or []
+        elif kind == FROM_URL:
+            with URL_LIST_LOCK:
+                items = (URL_LISTS.get(lid) or {}).get("items") or []
+        elif kind == "Apple Reminders":
+            with REM_LOCK:
+                items = list(REM["items"])
+        total = len(items or [])
+        open_count = sum(1 for i in (items or []) if not i.get("done"))
+        out.append({"id": lid, "name": L.get("name") or "List", "kind": kind,
+                    "daily": daily, "readonly": readonly, "count": open_count, "total": total})
+    return {"lists": out, "default": default.get("id") if default else (out[0]["id"] if out else "")}
+
+
+def reminders_apply(body, rem_name=None):
+    name = (rem_name or "").strip() or reminders_list_name()
+    op, rid = body.get("op"), str(body.get("id") or "")
     try:
         if op == "add":
             for text in [" ".join(str(body.get("text") or "").split())[:80]]:
@@ -324,6 +436,29 @@ def reminders_apply(body):
             REM["error"] = str(e)
     reminders_refresh()
     return notes_view()
+
+
+def list_apply(list_id, body):
+    """Apply an edit to a named list (or the default list when list_id is empty)."""
+    L = list_source(list_id) if list_id else list_default_source()
+    op = str(body.get("op") or "")
+    if L is not None:
+        kind = L.get("kind") or LOCAL_LIST
+        if kind == LOCAL_LIST:
+            return local_list_apply(L["id"], body)
+        if kind in (PUSHED, FROM_URL):
+            if op == "note":
+                _notes_set_note(body.get("text"))
+            return _view_for_source(L)
+        if kind == "Apple Reminders":
+            if op == "note":
+                _notes_set_note(body.get("text"))
+            elif op in ("add", "toggle", "remove", "clear_done"):
+                reminders_apply(body, L.get("remName"))
+            return _view_for_source(L)
+    if reminders_list_name() and op in ("add", "toggle", "remove", "clear_done"):
+        return reminders_apply(body)
+    return notes_apply(body)
 
 
 def notes_apply(body):
@@ -392,6 +527,13 @@ def local_list_source(list_id):
     return None
 
 
+def _first_local_id():
+    for L in sources_load().get("lists") or []:
+        if (L.get("kind") or LOCAL_LIST) == LOCAL_LIST:
+            return L.get("id")
+    return None
+
+
 def _today():
     return datetime.now().strftime("%Y-%m-%d")
 
@@ -409,18 +551,38 @@ def _local_list(rec, daily):
 
 
 def _local_record(all_, list_id):
-    """A list's saved items. Before lists had their own entries here, every list kept on this dashboard showed
-    the items in work/notes.json, so a list with no entry yet starts from those (notes.json is left as it was)."""
+    """A list's saved items. Only the first dashboard list carries over legacy items from work/notes.json
+    when it has no entry yet; any additional list starts empty."""
     rec = all_.get(list_id)
     if isinstance(rec, dict):
         return rec
-    old = notes_load()
-    return {"items": [dict(i) for i in old.get("items") or [] if isinstance(i, dict)],
-            "note": old.get("note") or "", "updated": old.get("updated") or 0}
+    if list_id == _first_local_id():
+        old = notes_load()
+        return {"items": [dict(i) for i in old.get("items") or [] if isinstance(i, dict)],
+                "note": old.get("note") or "", "updated": old.get("updated") or 0}
+    return {"items": [], "note": "", "updated": 0}
+
+
+def local_list_seed(list_id, items, date=None):
+    """Seed a migrated list (e.g. from a retired Daily to-do tile) into work/lists.json without overwriting existing data."""
+    with LISTS_LOCK:
+        all_ = _lists_load()
+        if list_id in all_:
+            return
+        clean = []
+        for i in items or []:
+            if not isinstance(i, dict):
+                continue
+            text = " ".join(str(i.get("text") or "").split())[:80]
+            if not text:
+                continue
+            clean.append({"id": str(i.get("id") or uuid.uuid4().hex[:8])[:40], "text": text, "done": bool(i.get("done"))})
+        all_[list_id] = {"items": clean[:80], "note": "", "date": date or _today(), "updated": int(time.time())}
+        _lists_save(all_)
 
 
 def _local_view(L, rec):
-    return {"list": L.get("name") or "List", "source": "local", "date": rec.get("date"),
+    return {"id": L.get("id") or "", "list": L.get("name") or "List", "source": "local", "date": rec.get("date"),
             "items": rec["items"], "updated": rec.get("updated", 0), "note": rec.get("note", ""),
             "daily": bool(L.get("daily")), "readonly": False}
 
