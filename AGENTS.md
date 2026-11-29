@@ -31,6 +31,7 @@ node tests/theme-compat-check.js                 # themes look exactly as before
 node tests/key-check.js                     # needs Playwright + Chromium
 node tests/studio-check.js                  # needs Playwright + Chromium
 node tests/light-chrome-check.js            # status colors, dots, small tiles readable on light themes (needs Playwright + Chromium)
+node tests/calendar-colors-check.js         # calendar colors in Week ahead, Month, Next hours (needs Playwright + Chromium)
 node tests/ha-light-check.js                # Home/Sensor controls readable on light themes (needs Playwright + Chromium)
 node tests/icons-off-check.js               # buttons and markers survive No emoji / Simple symbols (needs Playwright + Chromium)
 ```

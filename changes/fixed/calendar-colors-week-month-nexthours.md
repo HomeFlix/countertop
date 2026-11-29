@@ -1,0 +1,1 @@
+- **Calendar colors in Week ahead, Month and Next hours.** Each event now carries its own calendar's color, as in Agenda, Next event and Timeline.

@@ -43,14 +43,14 @@ Tile("week", {
       if (hol) chips.push('<div class="ev hol">' + esc(hol) + '</div>');
       for (const {g:match, team, league} of matches) chips.push('<div class="ev team">' + (match.done ? "" : shortTime(new Date(match.date)) + " ") + sportIcon(league) + ' ' + esc(teamShort(team)) + (match.home ? " vs " : " @ ") + esc(match.opp) + '</div>');
       if (i === 0){
-        evs.slice(0, 3).forEach(e => chips.push('<div class="ev"><em>' + (e.allDay ? tr("All day") : esc(fmtTime(evDate(e)))) + '</em>' + esc(e.summary) + '</div>'));
+        evs.slice(0, 3).forEach(e => chips.push('<div class="ev"' + (e.color ? ' style="--ec:' + esc(e.color) + '"' : '') + '><em>' + (e.allDay ? tr("All day") : esc(fmtTime(evDate(e)))) + '</em>' + esc(e.summary) + '</div>'));
         if (!evs.length && !hol && !matches.length){
           const tm = eventsOn(new Date(today.getTime() + 86400e3 + 7200e3), this.s.cals)[0];
           chips.push('<div class="ev">' + tr("Nothing else today") + ' 🎉</div>');
           if (tm) chips.push('<div class="ev"><em>' + tr("Tomorrow") + '</em>' + esc(tm.summary) + (tm.allDay ? "" : " · " + esc(fmtTime(evDate(tm)))) + '</div>');
         }
       } else {
-        evs.slice(0, per).forEach(e => chips.push('<div class="ev">' + (e.allDay ? "" : esc(shortTime(evDate(e))) + " ") + esc(e.summary) + '</div>'));
+        evs.slice(0, per).forEach(e => chips.push('<div class="ev"' + (e.color ? ' style="--ec:' + esc(e.color) + '"' : '') + '>' + (e.allDay ? "" : esc(shortTime(evDate(e))) + " ") + esc(e.summary) + '</div>'));
         if (evs.length > per) chips.push('<div class="more">+' + (evs.length - per) + ' more</div>');
       }
       html += '<div class="day' + (i === 0 ? " today" : "") + '"><div class="dn"><b' + (i === 0 ? " data-keep" : "") + '>' + dn + '</b><span>' +

@@ -92,6 +92,7 @@ jobs:
               node tests/themes-check.js
               node tests/text-colors-check.js
               node tests/light-chrome-check.js
+              node tests/calendar-colors-check.js
               node tests/ha-light-check.js
               node tests/icons-off-check.js
               node tests/radar-forecast-check.js

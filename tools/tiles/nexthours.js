@@ -86,16 +86,18 @@ viewTile("nexthours", {
       row = p.x - lastX < 230 ? (row + 1) % 2 : 0;
       if (compact && row && p.x - lastX < 230) return;      // a short chart has one row of event labels, below the curve
       lastX = p.x;
+      const ec = /^#[0-9a-f]{6}$/i.test(p.e.color || "") ? p.e.color : null, EC = ec || ACC;      // the calendar's own color marks its events
       const ly = compact ? B + 14 : B - 16 - row * 32;
-      c.strokeStyle = ACC; c.globalAlpha = .7; c.lineWidth = 2; c.setLineDash([3, 4]);
+      c.strokeStyle = EC; c.globalAlpha = .7; c.lineWidth = 2; c.setLineDash([3, 4]);
       c.beginPath(); c.moveTo(p.x, cy + 8); c.lineTo(p.x, ly - 12); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-      c.fillStyle = "#0b0f16"; c.strokeStyle = ACC; c.lineWidth = 3; c.beginPath(); c.arc(p.x, cy, 7, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = "#0b0f16"; c.strokeStyle = EC; c.lineWidth = 3; c.beginPath(); c.arc(p.x, cy, 7, 0, 7); c.fill(); c.stroke();
       const nm = p.e.summary.length > 20 ? p.e.summary.slice(0, 19) + "…" : p.e.summary;
       const tx = shortTime(new Date(p.ms)) + " " + nm + " · " + Math.round(tv) + "°";
       c.font = "600 16px system-ui"; const tw = c.measureText(tx).width;
       let lx = p.x - tw / 2 - 8; lx = Math.max(L - 10, Math.min(R + 10 - tw - 16, lx));
       c.fillStyle = "rgba(20,40,70,.92)"; c.beginPath(); c.roundRect ? c.roundRect(lx, ly - 12, tw + 16, 26, 8) : c.rect(lx, ly - 12, tw + 16, 26); c.fill();
-      c.fillStyle = TX; c.textAlign = "left"; c.fillText(tx, lx + 8, ly + 6); c.textAlign = "center";
+      if (ec){ c.fillStyle = ec; c.beginPath(); c.roundRect ? c.roundRect(lx, ly - 12, 5, 26, [8, 0, 0, 8]) : c.rect(lx, ly - 12, 5, 26); c.fill(); }
+      c.fillStyle = TX; c.textAlign = "left"; c.fillText(tx, lx + (ec ? 11 : 8), ly + 6); c.textAlign = "center";
     });
     // summary line
     let iHi = 0, iLo = 0; temps.forEach((v, i) => { if (v > temps[iHi]) iHi = i; if (v < temps[iLo]) iLo = i; });
