@@ -97,6 +97,7 @@ jobs:
               node tests/themes-check.js
               node tests/text-colors-check.js
               node tests/theme-compat-check.js
+              node tests/page-copy-check.js
               node tests/theme-options-check.js
               node tests/theme-studio-check.js
     runs-on: ubuntu-24.04

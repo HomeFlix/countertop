@@ -58,6 +58,7 @@ function mainScreen(){
     (ECHO ? "" : '<button class="btnrow blue" data-act="edit" data-id="main">Edit Main on screen</button>') +
     row({t:"Change layout", sub:"Pick a premade dashboard, an empty grid or a saved layout in the Library", chev:true, attrs:'data-act="libpick" data-id="main"'}) +
     row({t:"Save a copy", sub:"Keep this layout in My layouts, and carry on editing Main", chev:true, attrs:'data-act="savemain"'}) +
+    row({t:"Duplicate as a new page", sub:"Makes a page with its own copy of every box and tile", chev:true, attrs:'data-act="duppage" data-id="main"'}) +
     row({t:"Browse the Library", sub:"Your saved layouts, every premade layout, sharing and importing", chev:true, attrs:'data-act="lib" data-id="layouts"'}),
     ECHO ? "To change tiles, press Done and hold any tile on the screen." : "");
   return h;
@@ -81,8 +82,17 @@ function pageScreen(id){
   h += sec("On this page", '<div class="row"><div class="t"><b>' + esc(pageSummary(p)) + '</b></div></div>' +
     (ECHO ? "" : '<button class="btnrow blue" data-act="edit" data-id="' + id + '">Edit this page on screen</button>'),
     ECHO ? "To change it, swipe to this page on the screen and hold any tile." : "");
+  h += sec("", row({t:"Duplicate page", sub:"Makes a new page with its own copy of every box and tile", chev:true, attrs:'data-act="duppage" data-id="' + id + '"'}));
   h += sec("", '<button class="btnrow red" data-act="del" data-id="' + id + '">Delete page</button>', "Its tiles are deleted with it.");
   return h;
+}
+// a new page with its own copy of every box and tile, next to the original (Main too)
+function dupPage(id){
+  const src = id === "main" ? gpAll().find(x => x.id === "main") : cpById(id); if (!src) return;
+  const uid = newUid(), page = JSON.parse(JSON.stringify(src));
+  Object.assign(page, {id:uid, name:uniqueName((id === "main" ? "Main" : src.name) + " copy"), slots:cloneSlots(src.slots, uid), on:true});
+  delete page.saved; delete page.at; delete page.look; delete page.theme;
+  gpAll().push(page); save(); toast("Made " + page.name, "ok"); go("page:" + uid);
 }
 function pvGoPage(id){
   const tryGo = () => { try{ const w = pvWin(); if (!w.dashGoPage || w.dashEditing()) return; if (w.dashGoPage(id === "main" ? "main" : "c:" + id) >= 0) pvTabs(); }catch(e){} };
@@ -121,6 +131,7 @@ function act(a, id){
     mods.pages.settings.items = gpAll().filter(x => x !== sp); save(); show(); return;
   }
   if (/^(wiz|st)/.test(a)) return wizAct(a, id);
+  if (a === "duppage"){ dupPage(id); return; }
   if (a === "toggle"){ p.on = p.on === false; save(); show(); return; }
   if (a === "edit"){ try{
       const w = pvWin(), name = id === "main" || id === "night" ? id : "c:" + id;
