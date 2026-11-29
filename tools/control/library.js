@@ -265,6 +265,10 @@ function libPack(p, look, name, desc){
     });
     const b = {x:sl.x, y:sl.y, w:sl.w, h:sl.h, tiles};
     if (tiles.length > 1) b.every = sl.every || 45;
+    // how the box sits on a portrait screen, whether it is left off the landscape one, and its text size
+    if (sl.p) b.p = sl.p.off ? {off:true} : {x:sl.p.x, y:sl.p.y, w:sl.p.w, h:sl.p.h};
+    if (sl.loff) b.loff = true;
+    if (+sl.ts && +sl.ts !== 1) b.ts = +sl.ts;
     return b;
   });
   const lk = themePortable(look || {});
@@ -394,6 +398,16 @@ function libRead(j){
       return o;
     }).filter(Boolean);
     const o = {x, y, w, h, tiles}; if (tiles.length > 1) o.every = num(b.every || 45, 5, 3600);
+    // optional, so files made before these were saved still open as they did
+    if (b.loff === true) o.loff = true;
+    if (+b.ts >= 0.5 && +b.ts <= 2) o.ts = +b.ts;
+    if (b.p && typeof b.p === "object"){
+      if (b.p.off === true) o.p = {off:true};
+      else if (isFinite(+b.p.x) && isFinite(+b.p.w) && +b.p.w >= 1){
+        const px = num(b.p.x, 0, 31), py = num(b.p.y, 0, 47);
+        o.p = {x:px, y:py, w:num(b.p.w, 1, 32 - px), h:num(b.p.h, 1, 48 - py)};
+      }
+    }
     return o;
   });
   const look = {}, LSD = (schema.look && schema.look.settings) || {};
