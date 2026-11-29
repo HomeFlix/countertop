@@ -13,6 +13,7 @@ Tile("dinner", {
     dessert:{type:"bool", when:{meals:"Follow the time of day"}, label:"Dessert in the evening", default:true, help:"Turned off, dinner ideas stay up instead"},
     diet:{type:"choice", label:"Diet", choices:["Anything", "Vegetarian", "Vegan", "No pork", "No seafood", "No pork or seafood"], default:"Anything"},
     src:{type:"source", kind:"recipes", label:"Recipes from", default:"", none:"TheMealDB, with its free key"},
+    list:{type:"source", kind:"lists", label:"Shopping list", default:"", auto:"Automatic (first shopping list)"},
     why:{type:"bool", label:"Say when it uses something on your list or on sale", default:true},
     every:{type:"int", label:"Minutes per idea", default:30, min:5, max:1440}
   },
@@ -69,7 +70,8 @@ Tile("dinner", {
   },
   render(el){
     const s = this.s, meal = this.meal();
-    const url = "/meals?meal=" + meal + "&diet=" + encodeURIComponent(s.diet || "Anything") + "&src=" + encodeURIComponent(s.src || "");
+    const url = "/meals?meal=" + meal + "&diet=" + encodeURIComponent(s.diet || "Anything") + "&src=" + encodeURIComponent(s.src || "") +
+      (s.list ? "&list=" + encodeURIComponent(s.list) : "");
     const d = tileData(this, url, 1800), D = d && d.ideas && d.ideas.length ? d.ideas : null;
     const k = D ? Math.floor(Date.now() / ((s.every || 30) * 60e3)) % D.length : -1;
     const key = url + "|" + (D ? D[k].id + D[k].title + (s.why !== false ? D[k].why : "") : d ? "e" + d.error : "…");
@@ -131,11 +133,16 @@ function recipeOpen(d, k, why){
     b.disabled = true; b.textContent = "Adding…";
     let ok = 0;
     for (const text of add){
-      try{ const q = await fetch("/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({op:"add", text})}); if (q.ok) ok++; }catch(err){}
+      const payload = L.id ? {op:"add", list:L.id, text} : {op:"add", text};
+      try{ const q = await fetch("/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)}); if (q.ok) ok++; }catch(err){}
     }
     r.classList.remove("pick"); hint.textContent = "";
     b.textContent = ok === add.length ? "✓ Added " + ok + " to " + (L.name || "the list") : "Added " + ok + " of " + add.length;
-    try{ loadNotes(); }catch(err){}
+    try{
+      for (const m of Object.values(MODULES)) if (m.type === "list" && m._fd) m._fd.at = 0;
+      loadNotes();
+      renderFeed("notes");
+    }catch(err){}
   });
   // no scrolling: shrink the text until everything fits
   const ol = r.querySelector("ol"), rr = r.querySelector(".r");

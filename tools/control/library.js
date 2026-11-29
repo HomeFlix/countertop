@@ -79,19 +79,27 @@ function libLayouts(){
   }
   return h;
 }
+const TILE_PRESETS = {
+  checklist:{type:"checklist", base:"list", title:"Daily checklist", cat:"Lists & food", size:[12, 12, 8, 6], solo:"list&daily=1", daily:true,
+    desc:"A daily routine or to-do list whose ticks clear every morning at 00:00 while the items stay. Editable right on the screen, in Controls → Lists, and from your phone at /list."}
+};
+const libTileDef = t => TILE_PRESETS[t] || DEFS[t];
 function libTiles(){
   let h = '<div class="ltop"><input type="search" data-l="q" placeholder="Search tiles" value="' + esc(LIB.q) + '"></div>' + (LIB.q ? "" : stuTilesTop());
-  const cats = LIB_CATS.concat([...new Set(Object.values(DEFS).map(d => d.cat))].filter(c => !LIB_CATS.includes(c)));
-  h += '<div class="lchips">' + ["All"].concat(cats.filter(c => Object.values(DEFS).some(d => d.cat === c && !d.hidden))).map(c =>
+  const allDefs = Object.assign({}, DEFS, TILE_PRESETS);
+  const cats = LIB_CATS.concat([...new Set(Object.values(allDefs).map(d => d.cat))].filter(c => !LIB_CATS.includes(c)));
+  h += '<div class="lchips">' + ["All"].concat(cats.filter(c => Object.values(allDefs).some(d => d.cat === c && !d.hidden))).map(c =>
     '<button class="lchip' + ((LIB.chip === "all" ? "All" : LIB.chip) === c ? " on" : "") + '" data-l="chip" data-id="' + esc(c === "All" ? "all" : c) + '">' + esc(c) + '</button>').join("") + '</div>';
   if (!Object.keys(DEFS).length) return h + '<div class="lempty">Loading the tiles…</div>';
   const q = LIB.q.trim().toLowerCase();
   for (const c of cats){
     if (LIB.chip !== "all" && LIB.chip !== c) continue;
-    const L = Object.entries(DEFS).filter(([t, d]) => d.cat === c && t !== "nightclock" && !d.hidden && (!q || (d.title + " " + (d.desc || "")).toLowerCase().includes(q)));
+    const L = Object.entries(allDefs).filter(([t, d]) => d.cat === c && t !== "nightclock" && !d.hidden && (!q || (d.title + " " + (d.desc || "")).toLowerCase().includes(q)));
     if (!L.length) continue;
     h += '<div class="lh">' + esc(c) + '</div><div class="lgrid tiles">' + L.map(([t, d]) => {
-      const used = tileList().filter(x => x.type === t).length;
+      const used = d.daily
+        ? tileList().filter(x => x.type === "list" && (SRC.lists || []).some(l => l.id === (x.settings || {}).list && l.daily)).length
+        : tileList().filter(x => x.type === t).length;
       return '<button class="lc ltile" data-l="open" data-id="tile:' + t + '">' + libTileShot(t, d) +
         '<span class="ladd" data-l="addtile" data-id="' + t + '" role="button" title="Add to ' + esc(libAddName()) + '">+ Add</span>' +
         '<span class="tx"><b>' + esc(d.title || t) + '</b><small class="clamp">' + esc(d.desc || "") + '</small>' + (used ? '<span class="ltag">In use</span>' : "") + '</span></button>';
@@ -110,7 +118,7 @@ function libCommunityRow(t, d){
 function libTileShot(t, d, big){
   const [w, h] = d.size || [12, 8];
   if (ECHO && !big) return '<span class="tp"><span class="tpname">' + esc(d.title || t) + '</span></span>';
-  return '<span class="tp' + (big ? " big" : "") + '"><iframe tabindex="-1" aria-hidden="true" data-w="' + w + '" data-h="' + h + '" data-src="/dash/content?preview=1&solo=' + t + (big ? "" : "&still=1") + '"></iframe></span>';
+  return '<span class="tp' + (big ? " big" : "") + '"><iframe tabindex="-1" aria-hidden="true" data-w="' + w + '" data-h="' + h + '" data-src="/dash/content?preview=1&solo=' + (d.solo || t) + (big ? "" : "&still=1") + '"></iframe></span>';
 }
 // where a w x h tile really sits in the (landscape) preview page: inside its 36/22px margins, on a 48 x 32 grid with 16px gaps
 function libTileRect(w, h){
@@ -132,14 +140,17 @@ function libFitShots(){
   });
 }
 function libTileItem(t){
-  const d = DEFS[t]; if (!d) return '<div class="lempty">That tile isn\'t available.</div>';
-  const S = d.settings || {}, kinds = [...new Set(Object.values(S).filter(s => s.type === "source").map(s => s.kind))];
+  const d = libTileDef(t); if (!d) return '<div class="lempty">That tile isn\'t available.</div>';
+  const base = d.base ? DEFS[d.base] || d : d;
+  const S = base.settings || {}, kinds = [...new Set(Object.values(S).filter(s => s.type === "source").map(s => s.kind))];
   const labels = Object.values(S).filter(s => s.label && s.type !== "source").map(s => s.label);
-  const used = tileList().filter(x => x.type === t).length, sz = d.size || [12, 8, 8, 6];
+  const used = d.daily
+    ? tileList().filter(x => x.type === "list" && (SRC.lists || []).some(l => l.id === (x.settings || {}).list && l.daily)).length
+    : tileList().filter(x => x.type === t).length, sz = d.size || [12, 8, 8, 6];
   return '<button class="lback" data-l="view" data-id="tiles">‹ Tiles</button><div class="ldet"><div>' + libTileShot(t, d, true) + '</div><div>' +
     '<h2 class="ltitle">' + esc(d.title || t) + '</h2><div class="lsub">' + esc(d.cat) + (d.mine ? " · yours" : d.community ? (d.author ? " · by " + esc(d.author) : "") + " · version " + (d.version || 1) : ' · built in') + '</div>' +
     '<p class="ldesc">' + esc(d.desc || "") + '</p>' + (d.mine ? stuRow(t, d) : d.community ? libCommunityRow(t, d) : "") +
-    '<div class="lpanel">' + (kinds.length ? '<div class="lrow"><div class="t">Uses your ' + esc(kinds.map(k => (KINDS[k] ? KINDS[k].title : k).toLowerCase()).join(" and ")) + '<small>Set up once in Controls, then pick them in the tile\'s settings</small></div></div>' : "") +
+    '<div class="lpanel">' + (kinds.length ? '<div class="lrow"><div class="t">Uses your ' + esc(kinds.map(k => (KINDS[k] ? KINDS[k].title : k).toLowerCase()).join(" and ")) + '<small>' + (d.daily ? "Adding it creates a fresh daily checklist in Controls → Lists" : "Set up once in Controls, then pick them in the tile's settings") + '</small></div></div>' : "") +
       '<div class="lrow"><div class="t">Sizes<small>Starts at ' + sz[0] + ' × ' + sz[1] + ' on the 48 × 32 grid, and can be as small as ' + (sz[2] || sz[0]) + ' × ' + (sz[3] || sz[1]) + '</small></div></div>' +
       (labels.length ? '<div class="lrow"><div class="t">Settings<small>' + esc(labels.slice(0, 8).join(" · ")) + (labels.length > 8 ? " …" : "") + '</small></div></div>' : "") +
       '<div class="lrow"><div class="t">' + (used ? "On your dashboard" : "Not on your dashboard yet") + '<small>' + (used ? used + (used === 1 ? " tile" : " tiles") + " of this kind" : "Add it to any box in the editor") + '</small></div></div></div>' +
@@ -529,16 +540,44 @@ function libFreeSpot(slots, w, h){
   for (let y = 0; y + h <= 32; y++) for (let x = 0; x + w <= GC; x++) if (!used(x, y)) return {x, y};
   return null;
 }
-function libAddTile(type, pid){
-  const d = DEFS[type]; if (!d) return;
+function libUniqueListName(base){
+  const used = new Set((SRC.lists || []).map(l => String(l.name || "").trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let n = 2; n < 100; n++){ const nm = base + " " + n; if (!used.has(nm.toLowerCase())) return nm; }
+  return base;
+}
+async function libAddTile(type, pid){
+  const d = libTileDef(type); if (!d) return;
+  const realType = d.base || type, def = DEFS[realType] || d;
   const page = gpAll().find(p => p.id === pid) || gpAll().find(p => p.id === "main");
-  const settings = {};
-  for (const [k, s] of Object.entries(d.settings || {})) if (s.type === "source"){ const L = SRC[s.kind] || []; settings[k] = s.multi ? [] : (L[0] || {}).id || ""; }
-  const tid = type.slice(0, 6) + "_" + newUid().slice(-8), tile = {id:tid, type, settings};
   const [w, h, mw, mh] = d.size || [12, 8, 8, 6];
   let spot = null, sw = w, sh = h;
   for (const [a, b] of [[w, h], [Math.min(w, 24), Math.min(h, 16)], [mw || w, mh || h]]){ spot = libFreeSpot(page.slots || [], a, b); if (spot){ sw = a; sh = b; break; } }
   if (!spot && (page.slots || []).length){ toast((page.id === "main" ? "Main" : page.name) + " is full. Make room first (shrink or remove a box), then add it again.", "bad"); return; }
+  const settings = {};
+  for (const [k, s] of Object.entries(def.settings || {})) if (s.type === "source"){
+    if (s.auto){ settings[k] = ""; continue; }
+    const L = SRC[s.kind] || [];
+    const pick = s.kind === "lists" ? (L.find(x => !x.daily) || L[0]) : L[0];
+    settings[k] = s.multi ? [] : (pick || {}).id || "";
+  }
+  let tileName = "";
+  if (d.daily){
+    const nm = libUniqueListName(d.title || "Daily checklist");
+    const before = new Set((SRC.lists || []).map(x => x.id));
+    try{
+      const r = await fetch("/sources", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"lists", op:"add", item:{name:nm, kind:"This dashboard", daily:true}})});
+      if (r.ok){
+        SRC = await r.json();
+        const added = (SRC.lists || []).find(x => !before.has(x.id));
+        if (added) settings.list = added.id;
+      }
+    }catch(e){}
+    settings.saleTag = false; settings.deals = false; settings.done = "Move to the bottom";
+    tileName = nm;
+  }
+  const tid = realType.slice(0, 6) + "_" + newUid().slice(-8), tile = {id:tid, type:realType, settings};
+  if (tileName) tile.name = tileName;
   tileList().push(tile);
   if (spot) (page.slots = page.slots || []).push({id:newUid() + "s", x:spot.x, y:spot.y, w:sw, h:sh, mod:tid});
   else page.slots = [{id:newUid() + "s", x:0, y:0, w, h, mod:tid}];       // an empty page

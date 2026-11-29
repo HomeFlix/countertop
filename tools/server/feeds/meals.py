@@ -168,7 +168,7 @@ def meal_reason(idea, list_items, deals):
     return ""
 
 
-def meal_ideas(meal="dinner", diet="Anything", sid=""):
+def meal_ideas(meal="dinner", diet="Anything", sid="", list_id=""):
     meal = meal if meal in MEAL_KINDS else "dinner"
     diet = diet if diet in DIETS else "Anything"
     src = recipe_source(sid)
@@ -193,17 +193,18 @@ def meal_ideas(meal="dinner", diet="Anything", sid=""):
             MEAL_STATUS[src.get("id") or ""] = {"name": src.get("name") or src["service"], "service": src["service"], "at": time.time(),
                                                  "ok": not err or bool(ideas), "error": err}
     try:
-        nv = notes_view()
+        nv = shopping_list_view(list_id or None)
         list_items = [i["text"] for i in nv.get("items", []) if not i.get("done")]
         can_add = not nv.get("readonly")
         list_name = nv.get("list") or "Grocery"
+        lid = nv.get("id") or ""
     except Exception:
-        list_items, can_add, list_name = [], False, ""
+        list_items, can_add, list_name, lid = [], False, "", ""
     deals = [d for d in ((SALES.get("data") or {}).get("deals") or [])]
     ideas = [dict(i, why=meal_reason(i, list_items, deals)) for i in c["ideas"]]
     ideas.sort(key=lambda i: not i["why"])               # a reason to cook it goes first
     return {"meal": meal, "diet": diet, "ideas": ideas, "error": c["error"] if not ideas else None, "service": src["service"],
-            "list": {"name": list_name, "canAdd": can_add, "items": list_items}}
+            "list": {"id": lid, "name": list_name, "canAdd": can_add, "items": list_items}}
 
 
 def recipes_test(item):
@@ -225,5 +226,5 @@ def recipes_test(item):
 # names used only inside functions: imported last, so these modules can use each other
 from server.core import _get_json  # noqa: E402
 from server.feeds.sales import SALES  # noqa: E402
-from server.lists import notes_view  # noqa: E402
+from server.lists import shopping_list_view  # noqa: E402
 from server.sources import sources_load  # noqa: E402

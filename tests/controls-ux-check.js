@@ -376,18 +376,40 @@ async function main() {
     await mob.reload({ waitUntil: "load" });
     await until(() => mob.locator("#note").inputValue().then(v => v === "Dog has been fed"), "note persisted after reload");
 
-    // Readonly mode when backed by a pushed list
+    // Second list (daily checklist) shows the switcher pills, updates URL, and switches Clear -> Untick all
+    await fetch(srv.base + "/sources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "lists", op: "add", item: { name: "Morning", kind: "This dashboard", daily: true } }),
+    });
+    await mob.reload({ waitUntil: "load" });
+    await until(() => mob.locator("#listbar button").count().then(c => c === 2), "list switcher pills visible");
+    const morningBtn = mob.locator('#listbar button', { hasText: "Morning" });
+    const mr = await morningBtn.boundingBox();
+    assert.ok(mr && mr.height >= 38, "list switcher pill too short for touch");
+    await MT.tap(...await MT.centre(morningBtn));
+    await until(() => mob.locator("#clear").textContent().then(t => /Untick all/.test(t)), "daily list shows Untick all");
+    await mob.locator("#item").fill("Take vitamins");
+    await MT.tap(...await MT.centre(mob.locator("#add button")));
+    await until(() => mob.locator("#items li[data-id]").count().then(c => c === 1), "daily item added on phone");
+    await MT.tap(...await MT.centre(mob.locator("#items li .tx").first()));
+    await until(() => mob.locator("#items li.done").count().then(c => c === 1), "daily item ticked");
+    await MT.tap(...await MT.centre(mob.locator("#clear")));
+    await until(() => mob.locator("#items li.done").count().then(c => c === 0), "Untick all clears ticks");
+    assert.equal(await mob.locator("#items li[data-id]").count(), 1, "Untick all keeps items");
+
+    // Readonly mode when backed by a pushed list (switch back to Grocery)
     await fetch(srv.base + "/sources", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "lists", op: "update", item: { id: "groc", name: "Grocery", kind: "Sent from another app" } }),
     });
-    await mob.reload({ waitUntil: "load" });
+    await mob.goto(srv.base + "/list?list=groc", { waitUntil: "load" });
     await until(() => mob.locator("#add").evaluate(e => e.hidden), "readonly hides Add form");
     assert.equal(await mob.locator("#clear").evaluate(e => e.hidden), true);
     assert.deepEqual(mobErrs, []);
     await mobCtx.close();
-    console.log("✓ phone /list touch flow, dirty-note protection, readonly mode & touch targets");
+    console.log("✓ phone /list touch flow, multi-list switcher, daily reset, dirty-note protection & readonly mode");
 
     // 4. Touch-target reachability audit on Echo Controls (/control?echo=1)
     const echoCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, hasTouch: true, useFixtures: true, label: "echo-controls" });

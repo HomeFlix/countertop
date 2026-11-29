@@ -398,7 +398,9 @@ function srcScreen(k){
   const K = KINDS[k], L = SRC[k] || [];
   let h = '<div class="big">' + esc(K.title) + '</div><p class="intro">' + esc(K.desc || "") + '</p>';
   h += sec("", (L.length ? L.map(x => { const u = usedBy(k, x.id), spec = "src:" + k + ":" + x.id;
-      return row({t:x.name || "(no name)", sub: u.length ? "Used by " + u.join(", ") : "", chev:true, attrs:'data-go="srci:' + k + ':' + x.id + '" data-ctx="' + esc(spec) + '"',
+      const mode = k === "lists" ? ((x.kind || "This dashboard") === "This dashboard" ? (x.daily ? "Daily checklist" : "This dashboard") : x.kind) : "";
+      const sub = [mode, u.length ? "Used by " + u.join(", ") : ""].filter(Boolean).join(" · ");
+      return row({t:x.name || "(no name)", sub, chev:true, attrs:'data-go="srci:' + k + ':' + x.id + '" data-ctx="' + esc(spec) + '"',
         pre: x.color ? '<span class="dot" style="background:' + esc(x.color) + '"></span>' : "",
         post:'<button type="button" class="morebtn" data-ctxbtn="' + esc(spec) + '" title="More actions" aria-label="More actions">⋯</button>'}); }).join("") : '<div class="row"><div class="t"><small>None yet</small></div></div>') +
     row({t:"Add a " + K.one, chev:true, cls:"add", attrs:'data-go="srci:' + k + ':new"'}),
@@ -441,11 +443,13 @@ function srcItemScreen(k, id){
   if (k === "lists" && id !== "new" && (x.kind || "This dashboard") === "This dashboard")
     h += sec("Items",
       '<div class="row col"><div class="t"><b>Add an item</b></div>' +
-      '<div class="lladd"><input type="text" id="lladd" maxlength="80" placeholder="Something to do…" autocapitalize="sentences" spellcheck="false">' +
+      '<div class="lladd"><input type="text" id="lladd" maxlength="80" placeholder="' + (x.daily ? "Something for today…" : "Add an item…") + '" autocapitalize="sentences" spellcheck="false">' +
       '<button class="pri" data-ladd="1" data-sid="' + esc(id) + '">Add</button></div></div>' +
       '<div id="llitems" data-sid="' + esc(id) + '"><div class="row"><div class="t"><small>Loading…</small></div></div></div>' +
-      '<div class="row" id="llbar" hidden><div class="t"><small id="llcount"></small></div><button class="llb" data-llop="reset" data-sid="' + esc(id) + '">Untick all</button></div>',
-      "The same list as the List tile on the dashboard. " + (x.daily ? "The ticks are cleared every day at 00:00; the items stay." : "Switch on “Clear the ticks every day at 00:00” above to use it as a daily checklist."));
+      '<div class="row" id="llbar" hidden><div class="t"><small id="llcount"></small></div>' +
+      (x.daily ? "" : '<button class="llb" data-llop="clear_done" data-sid="' + esc(id) + '">Clear checked</button>') +
+      '<button class="llb" data-llop="reset" data-sid="' + esc(id) + '">Untick all</button></div>',
+      "The same list as the List tile on the dashboard and /list on your phone. " + (x.daily ? "The ticks are cleared every day at 00:00; the items stay." : "Switch on “Clear the ticks every day at 00:00” above to use it as a daily checklist."));
   if (k === "homeassistant") h += sec("", '<button class="btnrow blue" data-sact="test" data-k="' + k + '" data-id="' + id + '">Test connection</button><div class="row" id="hatest" hidden></div>',
     "Checks the address and token without saving. Leave the token blank to test the one already saved.");
   if (k === "recipes") h += sec("", '<button class="btnrow blue" data-sact="test" data-k="' + k + '" data-id="' + id + '">Test the key</button><div class="row" id="hatest" hidden></div>',

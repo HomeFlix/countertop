@@ -200,10 +200,17 @@ window.dashHostTab = tab => { if (!EDIT.on) return; if (tab === "+"){ EDIT.sel =
 window.dashHostUndo = dir => { if (EDIT.on) undo(dir); };
 window.dashHostSave = () => { if (EDIT.on) editExit(true); };
 window.dashHostGrid = on => { document.body.classList.toggle("ed-grid", on == null ? !document.body.classList.contains("ed-grid") : !!on); edHostSync(); };
-window.dashAddTile = type => { if (EDIT.on && TYPES[type]) addTileAnywhere(type); };
+// friendly Add-a-tile presets that configure a built-in tile (e.g. Daily checklist -> List backed by a new daily list)
+const TILE_PRESETS = {
+  checklist:{type:"checklist", base:"list", title:"Daily checklist", cat:"Lists & food", size:[12, 12, 8, 6], daily:true,
+    desc:"A daily routine or to-do list whose ticks clear every morning at 00:00 while the items stay. Editable on the screen, in Controls → Lists and at /list."}
+};
+const addMeta = type => TILE_PRESETS[type] || TYPES[type];
+window.dashAddTile = type => { if (EDIT.on && addMeta(type)) addTileAnywhere(type); };
 window.dashHostRefresh = () => { if (!EDIT.on) return; edFrame(); edPaint(true); };
 window.dashDragTileMove = (type, x, y) => {
-  if (!EDIT.on || !TYPES[type]) return;
+  const M = addMeta(type);
+  if (!EDIT.on || !M) return;
   const pg = curPg(), G = pgGrid(); if (!pg || !G) return;
   EDIT.drag = {k:"tile", type, started:true, to:null};
   document.body.classList.add("ed-drag");
@@ -211,7 +218,7 @@ window.dashDragTileMove = (type, x, y) => {
   if (inside){
     const [c, r] = cellAt(x, y), under = (pg.slots || []).find(v => at(RG(v, pg), c, r));
     if (under) EDIT.drag.to = {k:"into", s:under, R:RG(under, pg)};
-    else { const R = fitAt(pg, TYPES[type].size, c, r); if (R) EDIT.drag.to = {k:"new", R}; }
+    else { const R = fitAt(pg, M.size, c, r); if (R) EDIT.drag.to = {k:"new", R}; }
     showPh(EDIT.drag.to ? EDIT.drag.to.R : {x:c, y:r, w:1, h:1}, EDIT.drag.to ? (EDIT.drag.to.k === "into" ? "swap" : "move") : "bad",
       EDIT.drag.to ? (EDIT.drag.to.k === "into" ? (live(under).length ? "Take turns with " + boxName(under) : "Put here") : "") : "No room");
   } else $("edph").hidden = true;
@@ -323,9 +330,10 @@ function panelPage(pg){
 }
 function panelAddList(q){
   const words = String(q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const all = Object.values(TYPES).concat(Object.values(TILE_PRESETS));
   let h = "";
   for (const cat of CATS){
-    const L = Object.values(TYPES).filter(T => T.cat === cat && !T.hidden && (!words.length || words.every(w => (T.title + " " + (T.desc || "") + " " + cat + " " + T.type).toLowerCase().includes(w))));
+    const L = all.filter(T => T.cat === cat && !T.hidden && (!words.length || words.every(w => (T.title + " " + (T.desc || "") + " " + cat + " " + T.type).toLowerCase().includes(w))));
     if (!L.length) continue;
     h += '<div class="sh">' + esc(cat) + '</div>' + L.map(T => '<div class="tc" data-type="' + T.type + '"><b>' + esc(T.title) + '</b><small>' + esc(firstLine(T.desc)) +
       ((T.needs && !(SOURCES[T.needs] || []).length) ? ' <u>Needs ' + esc(srcLc(SRCK[T.needs][1])) + ' in Setup</u>' : "") + '</small></div>').join("");
@@ -438,6 +446,11 @@ function srcField(m, k, d, v, lab){
     const sel = Array.isArray(v) ? v : [];
     return '<div class="kv col">' + lab(sel.length ? "" : "None ticked shows all of them") + '<div class="chks">' + L.map(x => '<label class="chk"><input type="checkbox" ' + a2(k) + ' data-src="' + esc(x.id) + '"' +
       (sel.includes(x.id) ? " checked" : "") + '>' + dot(x) + esc(x.name) + '</label>').join("") + '</div>' + setup + '</div>';
+  }
+  if (d.auto){
+    const cur = v && L.some(x => x.id === v) ? v : "";
+    return '<label class="kv col">' + lab() + '<select ' + a2(k) + '><option value=""' + (!cur ? " selected" : "") + '>' + esc(d.auto) + '</option>' +
+      L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === cur ? " selected" : "") + '>' + esc(x.name) + '</option>').join("") + '</select>' + setup + '</label>';
   }
   const cur = L.some(x => x.id === v) ? v : L[0].id;
   return '<label class="kv col">' + lab() + '<select ' + a2(k) + '>' + L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === cur ? " selected" : "") + '>' + esc(x.name) + '</option>').join("") + '</select>' + setup + '</label>';
@@ -644,11 +657,38 @@ function flash(t, ok){
   clearTimeout(flash.t);
   flash.t = setTimeout(() => { h.classList.remove("warn", "ok"); edPaint(); }, 3000);
 }
+function uniqueListName(base){
+  const used = new Set((SOURCES.lists || []).map(l => String(l.name || "").trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let n = 2; n < 100; n++){ const nm = base + " " + n; if (!used.has(nm.toLowerCase())) return nm; }
+  return base;
+}
 // make a new tile of this type and put it in box s (an existing box, or a new one given as a rectangle)
-function addTile(type, s){
+async function addTile(type, s){
+  const M = addMeta(type); if (!M) return;
   const pg = curPg(); remember();
-  if (s.rect) s = newBox(pg, s.rect, TYPES[type].size, s.o);         // a new box, given as where it goes
-  const id = newTile(type);
+  const realType = M.base || type;
+  let settings = {}, tileName = "";
+  if (M.daily){
+    const nm = uniqueListName(M.title || "Daily checklist");
+    const before = new Set((SOURCES.lists || []).map(x => x.id));
+    try{
+      const r = await fetch("/sources", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"lists", op:"add", item:{name:nm, kind:"This dashboard", daily:true}})});
+      if (r.ok){
+        SOURCES = await r.json();
+        try{ if (window.parent && window.parent !== window) window.parent.SRC = SOURCES; }catch(e){}
+        const added = (SOURCES.lists || []).find(x => !before.has(x.id));
+        if (added) settings.list = added.id;
+      }
+    }catch(e){}
+    settings.saleTag = false; settings.deals = false; settings.done = "Move to the bottom";
+    tileName = nm;
+  } else if (realType === "list"){
+    const L = SOURCES.lists || [], pick = L.find(x => !x.daily) || L[0];
+    if (pick) settings.list = pick.id;
+  }
+  if (s.rect) s = newBox(pg, s.rect, M.size, s.o);         // a new box, given as where it goes
+  const id = newTile(realType, settings, tileName || undefined);
   const L = live(s); L.push(id); setSmods(s, L);
   if (!pg.slots.includes(s)) pg.slots.push(s);
   // from Add a tile, stay in the list so a whole page can be filled in one go; the new box is highlighted, and tapping
@@ -656,12 +696,13 @@ function addTile(type, s){
   const more = EDIT.panel === "add" && !EDIT.addTo;
   EDIT.sel = s.id; EDIT.tile = id; EDIT.panel = more ? "add" : null; EDIT.addTo = null;
   relayout(); refeed(id);
-  if (more) flash("Added " + TYPES[type].title + ". Add more, or tap it on the page for its settings", true);
+  if (more) flash("Added " + M.title + ". Add more, or tap it on the page for its settings", true);
 }
 function addTileAnywhere(type){
+  const M = addMeta(type); if (!M) return;
   const tgt = EDIT.addTo && slotById(EDIT.addTo);
   if (tgt) return addTile(type, tgt);
-  const {o, R} = newSpot(curPg(), TYPES[type].size);
+  const {o, R} = newSpot(curPg(), M.size);
   if (!R){ flash("No free space: drag it onto a box to share that box, or make room first"); return; }
   addTile(type, {rect:R, o});
 }
@@ -796,7 +837,8 @@ function edMove(e){
     }
     document.body.classList.add("ed-drag");
   } else if (D.k === "tile"){
-    if (!D.started && Math.hypot(x - D.x0, y - D.y0) > 6){ D.started = true; const g = $("edghost"); g.textContent = TYPES[D.type].title; g.hidden = false; document.body.classList.add("ed-drag"); }
+    const M = addMeta(D.type); if (!M) return;
+    if (!D.started && Math.hypot(x - D.x0, y - D.y0) > 6){ D.started = true; const g = $("edghost"); g.textContent = M.title; g.hidden = false; document.body.classList.add("ed-drag"); }
     if (!D.started) return;
     const g = $("edghost"); g.style.left = (x + 14) + "px"; g.style.top = (y + 10) + "px";
     const G = pgGrid(), inside = x >= G.r.left && x <= G.r.right && y >= G.r.top && y <= G.r.bottom;
@@ -804,7 +846,7 @@ function edMove(e){
     if (inside){
       const [c, r] = cellAt(x, y), under = (pg.slots || []).find(v => at(RG(v, pg), c, r));
       if (under) D.to = {k:"into", s:under, R:RG(under, pg)};
-      else { const R = fitAt(pg, TYPES[D.type].size, c, r); if (R) D.to = {k:"new", R}; }
+      else { const R = fitAt(pg, M.size, c, r); if (R) D.to = {k:"new", R}; }
       showPh(D.to ? D.to.R : {x:c, y:r, w:1, h:1}, D.to ? (D.to.k === "into" ? "swap" : "move") : "bad",
         D.to ? (D.to.k === "into" ? (live(under).length ? "Take turns with " + boxName(under) : "Put here") : "") : "No room");
     } else $("edph").hidden = true;

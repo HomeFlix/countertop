@@ -355,5 +355,45 @@ class TrustPrompt(unittest.TestCase):
         self.assertFalse(ct.tile_trust("clock"))                  # only Your own tiles wait for Run
 
 
+class DailyToListUpgrade(unittest.TestCase):
+    def test_old_daily_tile_migrates_to_list_with_items(self):
+        reset()
+        ct.tiledata.init(ct.WORK, ct.BACKUP_DIR)
+        ct.config_load()
+        s = stored()
+        s["schema"] = 4
+        s["modules"]["tiles"]["settings"]["items"].append(
+            {"id": "daily_am", "type": "daily", "name": "Morning routine",
+             "settings": {"max": 12, "reset": True, "add": False, "done": "Stay in place"}})
+        tdir = ct.WORK / "tiles"
+        tdir.mkdir(parents=True, exist_ok=True)
+        (tdir / "daily_am.json").write_text(json.dumps({
+            "rev": 2,
+            "data": {"day": ct.lists._today(), "items": [
+                {"id": "i1", "text": "Take vitamins", "done": True},
+                {"id": "i2", "text": "Walk the dog", "done": False}]}}))
+        ct.CONFIG_FILE.write_text(json.dumps(s))
+
+        cfg = ct.config_load()
+        self.assertEqual(stored()["schema"], ct.CONFIG_SCHEMA)
+        migrated = next(t for t in cfg["modules"]["tiles"]["settings"]["items"] if t["id"] == "daily_am")
+        self.assertEqual(migrated["type"], "list")
+        self.assertEqual(migrated["name"], "Morning routine")
+        lid = migrated["settings"]["list"]
+        self.assertTrue(lid)
+        self.assertEqual(migrated["settings"]["max"], 12)
+        self.assertFalse(migrated["settings"]["addBox"])
+        self.assertEqual(migrated["settings"]["done"], "Stay in place")
+        self.assertFalse(migrated["settings"]["saleTag"])
+        src = ct.list_source(lid)
+        self.assertIsNotNone(src)
+        self.assertEqual(src["name"], "Morning routine")
+        self.assertEqual(src["kind"], "This dashboard")
+        self.assertTrue(src["daily"])
+        view = ct.list_view(lid)
+        self.assertEqual([(i["text"], i["done"]) for i in view["items"]],
+                         [("Take vitamins", True), ("Walk the dog", False)])
+
+
 if __name__ == "__main__":
     unittest.main()

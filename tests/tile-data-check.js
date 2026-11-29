@@ -9,6 +9,7 @@ async function main() {
   await runSuite("tile-data-check", async ({ openContext, watchErrors, onCleanup }) => {
     const data = makeDataDir("tiles", {
       setup(dir, cfg) {
+        cfg.schema = 5;         // keep these explicit daily tiles on this.store rather than running the old-settings migration
         const m = cfg.modules;
         m.tiles.settings.items.push({ id: "daily_a", type: "daily", name: "Morning", settings: {} }, { id: "daily_b", type: "daily", name: "Evening", settings: {} });
         const main = m.pages.settings.items.find(p => p.id === "main");
