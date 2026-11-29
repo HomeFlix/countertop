@@ -7,6 +7,32 @@
    after the person has seen everything the tile can do, and the dashboard runs them in a sandbox. */
 const COMM = {data:null, loading:false, error:"", entry:null};
 const GALLERY_SUBMIT = "https://github.com/kizit/countertop-gallery/issues/new?template=submit.yml";
+// The Countertop website's submit page. The server holds the address (tools/server/community.py, SUBMIT_URL, or COUNTERTOP_SUBMIT_URL);
+// this is only the fallback until Controls has asked for it.
+const SITE = {url:"https://countertop-site.kizit.workers.dev"};
+fetch("/community/config", {cache:"no-store"}).then(r => r.json()).then(j => { if (j && typeof j.submit === "string") SITE.url = j.submit; }).catch(() => {});
+const SITE_NOTE = "Opens the Countertop website in a new tab with this filled in. Nothing is uploaded until you press Submit there; it's checked, then reviewed, and shared under the MIT license with the name you enter.";
+const SITE_URL_LIMIT = 60000;
+async function copyCode(code, msg){
+  try{ await navigator.clipboard.writeText(code); }
+  catch(e){ const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e2){} ta.remove(); }
+  toast(msg, "ok");
+}
+// Share on the website: its submit page with the share code in the address after the # (which the browser never sends to a server);
+// a code too big for an address is copied to paste there instead
+function siteSubmit(code){
+  let url = SITE.url + "/submit/";
+  if (code && code.length < SITE_URL_LIMIT) url += "#code=" + encodeURIComponent(code);
+  else if (code) copyCode(code, "Copied the share code. Paste it into the box on the page.");
+  window.open(url, "_blank", "noopener");
+}
+// The GitHub form, for people who would rather use their account: the code filled in when it fits in an address; otherwise it is copied
+async function gallerySubmit(name, code){
+  let url = GALLERY_SUBMIT + "&title=" + encodeURIComponent("Submit: " + name);
+  if (code.length < 6000) url += "&code=" + encodeURIComponent(code);
+  else await copyCode(code, "Copied the share code. Paste it into the form's Share code box.");
+  window.open(url, "_blank", "noopener");
+}
 const COMM_KINDS = {layout:["Layouts", "layouts"], theme:["Themes", "themes"], effect:["Effects", "effects"], tile:["Tiles", "tiles"]};
 
 // Submit to the gallery: its form, with the share code filled in when it fits in an address; otherwise the code is copied to paste there
@@ -87,13 +113,14 @@ function commView(){
   for (const t of taken) h += '<div class="lpick warn"><div><b>' + esc(t.name) + ' was taken down from the gallery</b><small>' + (t.kind === "tile" ? "It's off on your screens. Remove it to clear its boxes." : "It stays in your Library and keeps working. Remove it if you\'d rather not use it.") + '</small></div>' +
     '<button class="lbtn" data-l="c-open" data-id="' + esc(t.id) + '">Open</button></div>';
   h += '<div class="ltop"><input type="search" data-l="q" placeholder="Search the gallery" value="' + esc(LIB.q) + '">' +
-    '<button class="lbtn" data-l="c-refresh">Refresh</button><a class="lbtn pri" href="' + GALLERY_SUBMIT + '" target="_blank" rel="noopener">Submit yours</a></div>';
+    '<button class="lbtn" data-l="c-refresh">Refresh</button><button class="lbtn pri" data-l="c-site">Share yours</button></div>' +
+    '<p class="lnote">Share yours opens the Countertop website, where you can send in a layout, theme, effect or tile without a GitHub account. <a href="' + GALLERY_SUBMIT + '" target="_blank" rel="noopener">Or submit on GitHub</a>.</p>';
   const chips = [["all", "All"], ["layout", "Layouts"], ["tile", "Tiles"], ["theme", "Themes"], ["effect", "Effects"], ["down", "Downloaded"]].concat(up ? [["upd", "Updates (" + up + ")"]] : []);
   h += '<div class="lchips">' + chips.map(([k, l]) => '<button class="lchip' + (LIB.chip === k ? " on" : "") + '" data-l="c-chip" data-id="' + k + '">' + l + '</button>').join("") + '</div>';
   const q = LIB.q.trim().toLowerCase(), c = LIB.chip;
   const list = commEntries().filter(e => (!q || (e.name + " " + e.description + " " + e.author).toLowerCase().includes(q)) &&
     (c === "all" || c === e.kind || (c === "down" && ["have", "update"].includes(commState(e))) || (c === "upd" && commState(e) === "update")));
-  if (!list.length) h += '<div class="lempty">' + (COMM.data.items.length ? "Nothing matches." : COMM.error ? "" : "The gallery has nothing in it yet. Be the first: press Submit yours.") + '</div>';
+  if (!list.length) h += '<div class="lempty">' + (COMM.data.items.length ? "Nothing matches." : COMM.error ? "" : "The gallery has nothing in it yet. Be the first: press Share yours.") + '</div>';
   for (const kind of ["layout", "tile", "theme", "effect"]){
     const L = list.filter(e => e.kind === kind); if (!L.length) continue;
     h += '<div class="lh">' + COMM_KINDS[kind][0] + '</div><div class="lgrid">' + L.map(e => {
@@ -190,6 +217,7 @@ function commTap(t){
   if (a === "c-back"){ libGo("community"); return; }
   if (a === "c-chip"){ LIB.chip = d.id; libShow(); return; }
   if (a === "c-refresh"){ commLoad(true); return; }
+  if (a === "c-site"){ siteSubmit(""); return; }
   if (a === "c-open"){ libGo("community", "c:" + d.id); return; }
   if (a === "c-backimp"){ LIB.imp = libRead(LIB.impRaw); LIB.slots = {}; libGo("import", "import"); return; }
   if ((a === "c-dl" || a === "c-up") && e && e.kind === "tile"){ commTileGet(e, a === "c-up"); return; }

@@ -1,0 +1,1 @@
+- **Share without a GitHub account.** Share and Submit buttons (Library → Community, the share pages, and Tile Studio) now open the Countertop website's submit page with your layout, theme, effect or tile filled in. Nothing is uploaded until you press Submit there. Submitting on GitHub is still one click away.

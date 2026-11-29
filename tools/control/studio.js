@@ -17,7 +17,6 @@ const STU_TYPES = ["text", "bool", "int", "number", "choice", "list", "color", "
 const STU_KINDS = {calendars:"events", teams:"team", lists:"notes", albums:"photos"};
 const STU_START = 'Tile("my-tile", {\n  render(el) {\n    el.innerHTML = \'<div class="big">\' + this.esc(this.s.text) + \'</div>\';\n  },\n' +
   '  css: ".big { display:grid; place-items:center; height:100%; font-size:48px; }"\n});\n';
-const STU_GALLERY = "https://github.com/kizit/countertop-gallery/issues/new?template=submit.yml";
 
 const stuMine = () => Object.entries(DEFS).filter(([, d]) => d.mine);
 const stuLegacy = () => tileList().filter(t => t.type === "custom" && LEGACYC[t.id]);
@@ -152,7 +151,7 @@ function stuView(){
     '<div class="lact"><button class="lbtn pri" data-l="s-save">' + (STU.id ? "Save" : "Save to my tiles") + '</button>' +
     (STU.id && !stuDirty() ? '<button class="lbtn" data-l="addtile" data-id="' + esc(STU.id) + '">Add to ' + esc(libAddName()) + '</button>' : "") + '</div>' +
     (STU.id ? '<div class="lact"><button class="lbtn" data-l="s-share">Download file</button><button class="lbtn" data-l="s-copy">Copy as text</button>' +
-      '<button class="lbtn" data-l="s-submit">Submit to the gallery</button></div><div class="lact"><button class="lbtn red" data-l="s-del">Delete</button></div>' :
+      '<button class="lbtn" data-l="s-submit">Share on the Countertop website</button><button class="lbtn" data-l="s-submit-gh">Or submit on GitHub</button></div><p class="lnote">' + esc(SITE_NOTE) + '</p><div class="lact"><button class="lbtn red" data-l="s-del">Delete</button></div>' :
       '<p class="lnote">Save it to add it to a page, share it or submit it to the community gallery.</p>') +
     '<p class="lnote">Taps and saved data don\'t work in the preview: it never changes anything. They work once it\'s on a page.</p></div></div>';
   return h;
@@ -328,14 +327,12 @@ async function stuCopyText(txt, msg){
   catch(e){ const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e2){} ta.remove(); }
   toast(msg, "ok");
 }
-// Submit: the gallery's form, filled in when the tile fits in an address; otherwise its text is copied to paste there
-function stuSubmit(){
+// Submit: the Countertop website's page with the tile filled in (or the GitHub form, for people who prefer it)
+function stuSubmit(github){
   if (stuDirty()){ toast("Save it first, then submit it", "bad"); return; }
-  const o = stuPublic(), txt = JSON.stringify(o, null, 1);
-  let url = STU_GALLERY + "&title=" + encodeURIComponent("Submit: " + (o.name || o.id));
-  if (txt.length < 6000) url += "&code=" + encodeURIComponent(txt);
-  else stuCopyText(txt, "Copied the tile. Paste it into the form's Share code box.");
-  window.open(url, "_blank", "noopener");
+  const o = stuPublic();
+  if (github){ gallerySubmit(o.name || o.id, JSON.stringify(o, null, 1)); return; }
+  siteSubmit(libCode(o));
 }
 // what Home Assistant things a tile's buttons can work (the same list the server checks against)
 const STU_HA = {light:["toggle", "turn_on", "turn_off"], switch:["toggle", "turn_on", "turn_off"], fan:["toggle", "turn_on", "turn_off", "set_percentage"],
@@ -639,7 +636,7 @@ async function stuTap(t){
   if (a === "s-save"){ stuSave(); return; }
   if (a === "s-share"){ stuDownload(); return; }
   if (a === "s-copy"){ stuCopyText(JSON.stringify(stuPublic(), null, 1), "Copied the tile as text"); return; }
-  if (a === "s-submit"){ stuSubmit(); return; }
+  if (a === "s-submit" || a === "s-submit-gh"){ stuSubmit(a === "s-submit-gh"); return; }
   if (a === "s-ai"){ stuCopyText(stuAI(), "Copied. Paste it into ChatGPT, then paste its answer here."); return; }
   if (a === "s-ai2"){
     if (!STU.notes.length && !STU.gen.trim()){ toast("Point at a part, or say what to change, first", "bad"); return; }

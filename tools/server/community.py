@@ -18,6 +18,9 @@ from server.commtiles import gallery_tile, gallery_view, note_index
 from server.core import VERSION
 
 GALLERY_URL = "https://kizit.github.io/countertop-gallery/index.json"
+# The Countertop website's submit page: Share/Submit buttons open it with the item filled in. Not final; to move it, change this one
+# address (or set COUNTERTOP_SUBMIT_URL). The page is only opened by the person pressing a button; Countertop never sends to it.
+SUBMIT_URL = "https://countertop-site.kizit.workers.dev"
 KEEP_FOR = 600
 MAX_BYTES = 8_000_000
 KINDS = {"layout": "layouts", "theme": "themes", "effect": "effects", "tile": "tiles"}
@@ -68,6 +71,12 @@ def _why(e):
 
 def gallery_url():
     return os.environ.get("COUNTERTOP_GALLERY_URL") or GALLERY_URL
+
+
+def submit_url():
+    """The website address the Submit buttons open (no trailing slash); anything that isn't an http(s) address is ignored."""
+    u = (os.environ.get("COUNTERTOP_SUBMIT_URL") or "").strip().rstrip("/")
+    return u if re.match(r"^https?://[^\s/]+(/[^\s]*)?$", u) else SUBMIT_URL
 
 
 def community_index(refresh=False):
