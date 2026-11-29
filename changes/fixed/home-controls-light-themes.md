@@ -1,1 +1,0 @@
-- **Home and Sensor controls on light themes.** Switches, − / + buttons, chips and buttons in the Home and Sensor tiles are now easy to see on light themes.

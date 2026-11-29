@@ -2,6 +2,19 @@
 
 Each version gets a section here. The newest is on top. Install a version from the [releases page](https://github.com/kizit/countertop/releases); Docker and Unraid use the `ghcr.io/kizit/countertop` image with the same tag.
 
+## v0.8.3 (2026-11-29)
+
+### Changed
+- **Share without a GitHub account.** Share and Submit buttons (Library → Community, the share pages, and Tile Studio) now open the Countertop website's submit page with your layout, theme, effect or tile filled in. Nothing is uploaded until you press Submit there. Submitting on GitHub is still one click away.
+
+### Fixed
+- **Calendar colors in Week ahead, Month and Next hours.** Each event now carries its own calendar's color, as in Agenda, Next event and Timeline.
+- **Home and Sensor controls on light themes.** Switches, − / + buttons, chips and buttons in the Home and Sensor tiles are now easy to see on light themes.
+- **Buttons and markers with No emoji or Simple symbols.** Play, pause, previous, next and refresh buttons and the plane and Space station markers no longer go blank, and Sun & Moon names sunrise and sunset once.
+- **Shared layouts keep each box's details.** A layout saved to a file or share code now carries every box's portrait position, whether it is left off the landscape or portrait screen, and its text size, so opening it gives the same arrangement. Older files still open as before.
+- **Light themes read better.** Rain %, warnings and drops use darker colors on light themes, "Dry for the next 12 hours" is plain text again, and the Sun & Moon arc, Stocks line, Tempo cycle text, page dots, gear and Picture caption can be seen.
+- **Titles off works on Planes.** The Planes tile name is hidden when Titles is off, and its "N within" count stays.
+
 ## v0.8.2 (2026-11-29)
 
 ### New
