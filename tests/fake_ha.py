@@ -25,6 +25,14 @@ START = {
     "cover.garage": {"state": "closed", "attributes": {"friendly_name": "Garage door", "device_class": "garage"}},
     "alarm_control_panel.home": {"state": "armed_away", "attributes": {"friendly_name": "Alarm"}},
 }
+# more kinds of things (a scene, a vacuum, a media player, a thermostat, a sensor), for checks that need every control drawn: --extras
+EXTRAS = {
+    "scene.movie_night": {"state": "unknown", "attributes": {"friendly_name": "Movie night"}},
+    "vacuum.robot": {"state": "docked", "attributes": {"friendly_name": "Robot vacuum"}},
+    "media_player.living_room": {"state": "paused", "attributes": {"friendly_name": "Living room speaker", "media_title": "Morning mix"}},
+    "climate.living_room": {"state": "heat", "attributes": {"friendly_name": "Living room", "current_temperature": 68, "temperature": 70, "hvac_modes": ["off", "heat", "cool"], "min_temp": 50, "max_temp": 90}},
+    "sensor.outside_temperature": {"state": "41", "attributes": {"friendly_name": "Outside", "unit_of_measurement": "°F", "device_class": "temperature"}},
+}
 # what each service does to a state here (anything else is accepted and changes nothing)
 AFTER = {"turn_on": "on", "turn_off": "off", "lock": "locked", "unlock": "unlocked", "open": "open", "open_cover": "open",
          "close_cover": "closed", "disarm": "disarmed", "arm_home": "armed_home", "arm_away": "armed_away"}
@@ -91,6 +99,11 @@ class FakeHA(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="A stand-in Home Assistant for trying control tiles.")
     ap.add_argument("--port", type=int, default=8123)
-    port = ap.parse_args().port
+    ap.add_argument("--extras", action="store_true", help="also serve a scene, vacuum, media player, thermostat and sensor")
+    args = ap.parse_args()
+    port = args.port
+    if args.extras:
+        START.update(copy.deepcopy(EXTRAS))
+        FakeHA.reset()
     print("Stand-in Home Assistant on port %d. Token: %s. Ctrl-C stops it." % (port, TOKEN), flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), FakeHA).serve_forever()

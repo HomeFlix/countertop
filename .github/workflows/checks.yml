@@ -91,6 +91,7 @@ jobs:
               node tests/studio-check.js
               node tests/themes-check.js
               node tests/text-colors-check.js
+              node tests/ha-light-check.js
               node tests/radar-forecast-check.js
           - id: stress-matrix
             label: stress matrix and themed tile fit

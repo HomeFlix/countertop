@@ -50,7 +50,15 @@ Tile("hasensor", {
     .m-hasensor .ctl .tg.on{background:var(--accent)} .m-hasensor .ctl .tg.on::after{transform:translateX(32px)}
     .m-hasensor .ctl .run{font-size:20px;padding:9px 20px;border-radius:999px;background:rgba(255,255,255,.14)}
     .m-hasensor .ctl .st{font-size:24px;color:var(--dim)}
-    .m-hasensor [data-ha]{cursor:pointer}`,
+    .m-hasensor [data-ha]{cursor:pointer}
+    /* controls on a light theme: dark fills in place of the dark theme's white ones (the same rules as the Home tile's) */
+    html.light .m-hasensor .ctl .tg{background:rgba(0,0,0,.5)} html.light .m-hasensor .ctl .tg.on{background:var(--accent)}
+    html.light .m-hasensor .ctl .step{background:rgba(0,0,0,.07)}
+    html.light .m-hasensor .ctl .step button,html.light .m-hasensor .ctl .cbtn,html.light .m-hasensor .ctl .run{background:rgba(0,0,0,.1);color:var(--fg)}
+    html.light .m-hasensor .ctl .step button:active{background:var(--accent);color:var(--on-accent,#fff)}
+    html.light .m-hasensor .ctl .chip,html.light .m-hasensor .modes .chip{background:rgba(0,0,0,.08);color:var(--dim)}
+    html.light .m-hasensor .ctl .chip.on,html.light .m-hasensor .modes .chip.on,html.light .m-hasensor .ctl .cbtn.on{background:var(--accent);color:var(--on-accent,#fff);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    html.light .m-hasensor .msg.ask{color:var(--on-accent,#fff)}`,
   cls:"m-hasensor",
   has(){ return true; },
   state(){ const d = this._fd && this._fd.data; return d && (d.states || [])[0]; },
