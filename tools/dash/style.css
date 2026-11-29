@@ -121,7 +121,7 @@
   .day .w span{font-size:30px}
   .day .w small{font-size:18px;color:var(--faint)}
   .day .pp{font-size:16px;color:var(--info);min-height:18px}
-  .day .ev{font-size:18px;background:var(--inset);border-left:3px solid var(--accent);border-radius:6px;padding:4px 8px;
+  .day .ev{font-size:18px;background:var(--inset);border-left:3px solid var(--ec,var(--accent));border-radius:6px;padding:4px 8px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .day .ev.team{border-left-color:var(--team)}
   .day .ev.hol{border-left-color:#7fd1a0}
@@ -320,6 +320,7 @@
   .cell.today{border-color:var(--accent);background:rgba(40,30,24,.9)}
   .cell.today .n{color:var(--accent);font-weight:600}
   .cell .e{font-size:16px;line-height:1.25;flex:none;border-radius:6px;padding:3px 7px;background:rgba(124,183,255,.16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .e.ec{box-shadow:inset 3px 0 0 var(--ec);padding-left:10px}      /* the calendar's own color, as in Week ahead */
   .cell .e.team{background:rgba(232,52,78,.32)} .cell .e.hol{background:rgba(127,209,160,.22)} .cell .e.allday{background:rgba(255,178,124,.2)}
   .cell .more{font-size:14px;color:var(--faint)}
   .cell .cw{font-size:15px;color:var(--faint);margin-top:auto}
@@ -571,6 +572,7 @@
   /* themes */
   #dimmer{position:fixed;inset:0;z-index:4;background:#000;pointer-events:none;opacity:0;transition:opacity 2s}
   html.tscale [data-mod]:not([data-mod="stage"]):not([data-mod="photos"]) > *{zoom:var(--ts)}
+  i[data-fx]{font-style:normal}      /* a control's own glyph (see lookFx) */
   html.notitles .card > h3{display:none}
   html.notitles .card .side > h3 > .nm{display:none}            /* Planes keeps its "N within" count, which isn't a title */
   html.clear .card{border-color:transparent}

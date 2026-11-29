@@ -265,6 +265,10 @@ function libPack(p, look, name, desc){
     });
     const b = {x:sl.x, y:sl.y, w:sl.w, h:sl.h, tiles};
     if (tiles.length > 1) b.every = sl.every || 45;
+    // how the box sits on a portrait screen, whether it is left off the landscape one, and its text size
+    if (sl.p) b.p = sl.p.off ? {off:true} : {x:sl.p.x, y:sl.p.y, w:sl.p.w, h:sl.p.h};
+    if (sl.loff) b.loff = true;
+    if (+sl.ts && +sl.ts !== 1) b.ts = +sl.ts;
     return b;
   });
   const lk = themePortable(look || {});
@@ -294,9 +298,9 @@ function libShare(){
     '<label class="lfield">Layout<select data-l="shareof">' + opts.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === (LIB.shareOf || "main") ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></label>' +
     '<label class="lfield">Name<input type="text" data-l="sharename" maxlength="80" value="' + esc(LIB.share.name) + '"></label>' +
     '<label class="lfield">What it\'s for<textarea data-l="sharedesc" maxlength="500" placeholder="A month view beside the family agenda, for busy weeks.">' + esc(LIB.share.desc) + '</textarea></label>' +
-    '<div class="lact">' + (ECHO ? "" : '<button class="lbtn pri" data-l="download">Download file</button>') + '<button class="lbtn' + (ECHO ? " pri" : "") + '" data-l="copy">Copy share code</button><button class="lbtn" data-l="gsubmit">Submit to the gallery</button></div>' +
+    '<div class="lact">' + (ECHO ? "" : '<button class="lbtn pri" data-l="download">Download file</button>') + '<button class="lbtn' + (ECHO ? " pri" : "") + '" data-l="copy">Copy share code</button><button class="lbtn" data-l="gsubmit">Share on the Countertop website</button></div>' +
     '<label class="lfield">Share code<textarea class="code" readonly data-l="codebox" rows="4">' + esc(libCode(pkg)) + '</textarea></label>' +
-    '<p class="lnote">A share code is the same layout as text, for pasting into a message. Submit to the gallery opens the community gallery\'s form with this code filled in; it\'s checked right away and reviewed before it appears.</p></div></div>';
+    '<p class="lnote">A share code is the same layout as text, for pasting into a message. Share on the Countertop website opens its submit page with this layout filled in. ' + esc(SITE_NOTE) + ' <button class="lbtn" data-l="gsubmit-gh">Or submit on GitHub</button></p></div></div>';
   return h;
 }
 function libDownload(){
@@ -394,6 +398,16 @@ function libRead(j){
       return o;
     }).filter(Boolean);
     const o = {x, y, w, h, tiles}; if (tiles.length > 1) o.every = num(b.every || 45, 5, 3600);
+    // optional, so files made before these were saved still open as they did
+    if (b.loff === true) o.loff = true;
+    if (+b.ts >= 0.5 && +b.ts <= 2) o.ts = +b.ts;
+    if (b.p && typeof b.p === "object"){
+      if (b.p.off === true) o.p = {off:true};
+      else if (isFinite(+b.p.x) && isFinite(+b.p.w) && +b.p.w >= 1){
+        const px = num(b.p.x, 0, 31), py = num(b.p.y, 0, 47);
+        o.p = {x:px, y:py, w:num(b.p.w, 1, 32 - px), h:num(b.p.h, 1, 48 - py)};
+      }
+    }
     return o;
   });
   const look = {}, LSD = (schema.look && schema.look.settings) || {};
@@ -643,7 +657,7 @@ function libTap(t){
   if (a === "setup"){ libClose(); stack = ["root", "src:" + d.id]; show(); return; }
   if (a === "download"){ libDownload(); return; }
   if (a === "copy"){ libCopy(); return; }
-  if (a === "gsubmit"){ const T = libShareTarget(); if (T){ const nm = LIB.share.name.trim() || "Shared layout"; gallerySubmit(nm, libCode(libPack(T.p, T.look, nm, LIB.share.desc.trim()).pkg)); } return; }
+  if (a === "gsubmit" || a === "gsubmit-gh"){ const T = libShareTarget(); if (T){ const nm = LIB.share.name.trim() || "Shared layout", code = libCode(libPack(T.p, T.look, nm, LIB.share.desc.trim()).pkg); if (a === "gsubmit") siteSubmit(code); else gallerySubmit(nm, code); } return; }
   if (a === "openpaste"){ const box = libEl().querySelector('[data-l="paste"]'); libLoadImport(box ? box.value : ""); return; }
 }
 function libInit(){

@@ -29,7 +29,7 @@ Tile("month", {
       const hol = s.holidays === false ? "" : holidayOn(d); if (hol) chips.push('<div class="e hol">' + esc(hol) + '</div>');
       for (const {g:match, team, league} of teamMatchesOn(d, s.teams)) chips.push('<div class="e team">' + sportIcon(league) + ' ' + (match.done ? "" : shortTime(new Date(match.date)) + " ") + esc(teamShort(team)) + (match.home ? " vs " : " @ ") + esc(match.opp) + '</div>');
       const evs = eventsOn(d, s.cals);
-      evs.slice(0, 3).forEach(e => chips.push('<div class="e' + (e.allDay ? " allday" : "") + '">' + (e.allDay ? "" : esc(shortTime(evDate(e))) + " ") + esc(e.summary) + '</div>'));
+      evs.slice(0, 3).forEach(e => chips.push('<div class="e' + (e.allDay ? " allday" : "") + (e.color ? ' ec" style="--ec:' + esc(e.color) : "") + '">' + (e.allDay ? "" : esc(shortTime(evDate(e))) + " ") + esc(e.summary) + '</div>'));
       if (evs.length > 3) chips.push('<div class="more">+' + (evs.length - 3) + ' more</div>');
       let cw = "";
       if (j && j.daily){ const x = j.daily.time.findIndex(t => dayKey(new Date(t + "T00:00:00")) === k); if (x >= 0 && !out) cw = '<div class="cw">' + wx(j.daily.weather_code[x], false).g + " " + Math.round(j.daily.temperature_2m_max[x]) + "°</div>"; }

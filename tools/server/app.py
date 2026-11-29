@@ -108,6 +108,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(t, 200) if t else self._json({"error": "No such tile"}, 404)
         elif p == "/community":
             self._json(community_index(bool(parse_qs(urlparse(self.path).query).get("refresh"))))     # the gallery's list, when Controls opens Community
+        elif p == "/community/config":
+            self._json({"submit": submit_url()})     # where the Submit buttons send people (this server is not contacted; the browser opens it)
         elif p == "/community/shot":
             # a gallery tile's screenshot, read from the gallery by the server (the screen and Controls never call out)
             try:
@@ -558,7 +560,7 @@ from server.feeds.sports import team_matches  # noqa: E402
 from server.homeassistant import ha_entities, ha_test, ha_view  # noqa: E402
 from server import controls  # noqa: E402,F401  (adds the tile.control action)
 from server.pages import named, page, page_files  # noqa: E402
-from server.community import community_index, gallery_url  # noqa: E402
+from server.community import community_index, gallery_url, submit_url  # noqa: E402
 from server import commtiles  # noqa: E402
 from server.library import trial_add, trial_apply, trial_screen, trial_stop, trial_version  # noqa: E402
 from server.lists import list_apply, list_push, list_view, lists_summary, reminders_loop  # noqa: E402

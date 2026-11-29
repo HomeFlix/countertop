@@ -32,6 +32,21 @@ def publish(items, revoked=(), **more):
     INDEX.write_text(json.dumps(dict({"countertop": "gallery", "format": 1, "updated": "2026-11-22", "items": items, "revoked": list(revoked)}, **more)))
 
 
+class SubmitAddressTest(unittest.TestCase):
+    def tearDown(self):
+        os.environ.pop("COUNTERTOP_SUBMIT_URL", None)
+
+    def test_default_override_and_junk(self):
+        from server import community
+        os.environ.pop("COUNTERTOP_SUBMIT_URL", None)
+        self.assertEqual(community.submit_url(), community.SUBMIT_URL)
+        os.environ["COUNTERTOP_SUBMIT_URL"] = "https://countertop.example/"
+        self.assertEqual(community.submit_url(), "https://countertop.example")
+        for junk in ("javascript:alert(1)", "countertop.example", "ftp://x.example", "https://a b.example", "https://"):
+            os.environ["COUNTERTOP_SUBMIT_URL"] = junk
+            self.assertEqual(community.submit_url(), community.SUBMIT_URL, junk)
+
+
 class CommunityTest(unittest.TestCase):
     def setUp(self):
         os.environ["COUNTERTOP_GALLERY_URL"] = INDEX.as_uri()

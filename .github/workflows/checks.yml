@@ -93,7 +93,10 @@ jobs:
               node tests/text-colors-check.js
               node tests/light-chrome-check.js
               node tests/titles-off-check.js
+              node tests/calendar-colors-check.js
               node tests/ha-light-check.js
+              node tests/layout-roundtrip-check.js
+              node tests/icons-off-check.js
               node tests/radar-forecast-check.js
           - id: stress-matrix
             label: stress matrix and themed tile fit

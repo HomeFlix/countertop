@@ -1,0 +1,1 @@
+- **Shared layouts keep each box's details.** A layout saved to a file or share code now carries every box's portrait position, whether it is left off the landscape or portrait screen, and its text size, so opening it gives the same arrangement. Older files still open as before.
