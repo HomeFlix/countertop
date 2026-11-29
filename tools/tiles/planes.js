@@ -63,7 +63,7 @@ Tile("planes", {
     const dist = v => met ? (v * 1.609).toFixed(1) + " km" : v.toFixed(1) + " mi", within = met ? Math.round(R * 1.609) + " km" : R + " mi";
     let cnt = map.querySelector(".cnt"); if (!cnt){ cnt = document.createElement("div"); cnt.className = "cnt"; map.appendChild(cnt); }
     cnt.textContent = n === 0 && P.length ? P.length + " within " + within : "";
-    el.querySelector(".side").innerHTML = '<h3>' + esc(this.name) + '<small>' + (P.length ? P.length + " within " + within : "") + '</small></h3>' +
+    el.querySelector(".side").innerHTML = '<h3><span class="nm">' + esc(this.name) + '</span><small>' + (P.length ? P.length + " within " + within : "") + '</small></h3>' +
       (P.length ? P.slice(0, n).map(p => '<div class="pr"><div class="f">' + esc(p.flight || p.reg || "Unknown") + '<span>' + esc(p.desc || p.type || "") + '</span></div>' +
         '<div class="x">' + [ft(p.alt), p.speed ? (met ? Math.round(p.speed * 1.852) + " km/h" : Math.round(p.speed * 1.151) + " mph") : "", dist(p.dist) + " away"].filter(Boolean).join(" · ") + '</div></div>').join("")
         : '<div class="empty">' + (d && d.error ? "Can't reach the plane feed right now" : d ? "No planes nearby right now" : "Looking…") + '</div>');
