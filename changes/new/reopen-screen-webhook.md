@@ -1,1 +1,0 @@
-- **Reopen the screen automatically.** Controls → Screen can now call a webhook (such as a Voice Monkey routine or a Home Assistant webhook) when no dashboard screen checks in for 3 minutes, with retry backoff, overnight quiet hours, and a Send test button.

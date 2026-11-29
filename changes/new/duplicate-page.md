@@ -1,1 +1,0 @@
-- **Duplicate a page.** Duplicate any page, including Main, from its page screen or menu in Controls. The copy gets its own boxes and tiles, so you can restyle it without touching the original.

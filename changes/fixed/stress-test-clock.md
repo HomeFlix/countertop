@@ -1,1 +1,0 @@
-- **Steadier checks.** The stress-test matrix no longer depends on the time of day it runs at.

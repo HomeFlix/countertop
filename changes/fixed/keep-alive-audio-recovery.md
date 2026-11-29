@@ -1,1 +1,0 @@
-- **Keep-alive audio recovery.** If an Echo Show pauses or drops the keep-alive clip after Alexa speaks or a brief network hiccup, the screen now restarts it automatically instead of waiting for a tap.

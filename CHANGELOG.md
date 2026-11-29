@@ -2,6 +2,24 @@
 
 Each version gets a section here. The newest is on top. Install a version from the [releases page](https://github.com/kizit/countertop/releases); Docker and Unraid use the `ghcr.io/kizit/countertop` image with the same tag.
 
+## v0.8.2 (2026-11-29)
+
+### New
+- **Copy a box to another page.** In the on-screen editor, choose Copy to another page on a box to put a separate copy of it, with its tiles and settings, on any other page.
+- **Duplicate a page.** Duplicate any page, including Main, from its page screen or menu in Controls. The copy gets its own boxes and tiles, so you can restyle it without touching the original.
+- **Rain radar looks ahead.** The Rain radar now follows the rain with an estimate of where it is heading, 30 minutes or an hour ahead, in faded frames marked "Forecast · estimate". It is a guess from how the rain has been moving, so you can turn it off with the new Look ahead setting.
+- **Reopen the screen automatically.** Controls → Screen can now call a webhook (such as a Voice Monkey routine or a Home Assistant webhook) when no dashboard screen checks in for 3 minutes, with retry backoff, overnight quiet hours, and a Send test button.
+
+### Changed
+- **Unified lists and daily checklists.** Shopping lists and daily checklists now share one list system across the dashboard, Controls → Lists, Meal ideas, and the phone page at `/list` (which now switches between all your lists). Any existing Daily to-do tiles migrate automatically without losing their items, multiple external lists stay separate, and checkboxes and inputs on light themes follow the theme's colors.
+
+### Fixed
+- **Keep-alive audio recovery.** If an Echo Show pauses or drops the keep-alive clip after Alexa speaks or a brief network hiccup, the screen now restarts it automatically instead of waiting for a tap.
+- **Photo frame and screen drop logs.** Photo frame no longer redraws its blurred backdrop every second, and screen drop logs ignore the routine minute-long keep-alive audio loop so real stops stand out.
+- **Edit on screen after saving.** Clicking "Edit on screen" in Controls while the preview is reloading after a save now waits for the reload to finish and opens the editor, instead of ignoring the click or closing the editor right away.
+- **Steadier checks.** The stress-test matrix no longer depends on the time of day it runs at.
+- **Weather tile designs.** Longer conditions like "Partly cloudy" stay clear of the temperature instead of overlapping it.
+
 ## v0.8.1 (2026-11-28)
 
 ### New

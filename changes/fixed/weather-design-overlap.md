@@ -1,1 +1,0 @@
-- **Weather tile designs.** Longer conditions like "Partly cloudy" stay clear of the temperature instead of overlapping it.

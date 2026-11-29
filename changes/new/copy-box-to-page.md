@@ -1,1 +1,0 @@
-- **Copy a box to another page.** In the on-screen editor, choose Copy to another page on a box to put a separate copy of it, with its tiles and settings, on any other page.

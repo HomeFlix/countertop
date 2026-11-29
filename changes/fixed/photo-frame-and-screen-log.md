@@ -1,1 +1,0 @@
-- **Photo frame and screen drop logs.** Photo frame no longer redraws its blurred backdrop every second, and screen drop logs ignore the routine minute-long keep-alive audio loop so real stops stand out.

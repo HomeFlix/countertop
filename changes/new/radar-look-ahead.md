@@ -1,1 +1,0 @@
-- **Rain radar looks ahead.** The Rain radar now follows the rain with an estimate of where it is heading, 30 minutes or an hour ahead, in faded frames marked "Forecast · estimate". It is a guess from how the rain has been moving, so you can turn it off with the new Look ahead setting.
