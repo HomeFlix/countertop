@@ -101,6 +101,7 @@ jobs:
               node tests/touch-check.js
               node tests/controls-ux-check.js
               node tests/theme-compat-check.js
+              node tests/page-copy-check.js
               node tests/theme-options-check.js
               node tests/theme-studio-check.js
     runs-on: ubuntu-24.04

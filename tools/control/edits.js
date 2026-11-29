@@ -94,6 +94,7 @@ function ctxFor(spec){
     {label:"Open settings", fn:() => go("page:main")},
     {label:"Change layout", fn:() => act("libpick", "main")},
     {label:"Save a copy", fn:() => act("savemain")},
+    {label:"Duplicate as a new page", fn:() => act("duppage", "main")},
   ];
   if (spec === "night") return [
     !ECHO && {label:"Edit night page on screen", fn:() => act("edit", "night")},
@@ -109,6 +110,7 @@ function ctxFor(spec){
       idx > 0 && {label:"Move up", fn:() => movePage(id, -1)},
       idx >= 0 && idx < cp.length - 1 && {label:"Move down", fn:() => movePage(id, 1)},
       {label:p.on === false ? "Show page" : "Hide page", fn:() => act("toggle", id)},
+      {label:"Duplicate page", fn:() => act("duppage", id)},
       "-",
       {label:"Delete page", cls:"red", fn:() => { if (!confirmDel({one:"page"}, id)) return; const gone = new Set([].concat(...(p.slots || []).map(smods))); if (mods.tiles) mods.tiles.settings.items = tileList().filter(t => !gone.has(t.id)); mods.pages.settings.items = gpAll().filter(x => x !== p); save(); show(); }},
     ];
@@ -188,6 +190,7 @@ function ctxFor(spec){
       {label:"Usual size", fn:() => clickAct("fit")},
       {label:"Fill free space", fn:() => clickAct("grow")},
       {label:"Duplicate box", fn:() => clickAct("dup")},
+      {label:"Copy to another page…", fn:() => clickAct("copyto")},
       "-",
       {label:"Remove box", cls:"red", fn:() => clickAct("del")},
     ];

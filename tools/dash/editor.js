@@ -289,6 +289,7 @@ function edPanel(force){
   if (EDIT.focus) h = panelDesign();
   else if (EDIT.panel === "new") h = panelNew();
   else if (EDIT.panel === "add") h = panelAdd();
+  else if (EDIT.panel === "copyto" && s) h = panelCopyTo(s);
   else if (s) h = panelBox(s);
   else h = panelPage(pg);
   P.innerHTML = h;
@@ -340,6 +341,13 @@ function panelAdd(){
   h += '<div data-addlist="1">' + panelAddList(hostDesk() ? EDIT.addq : "") + '</div>';
   return h;
 }
+// the pages a box can be copied to: every page but this one and the night page (hidden pages too)
+const copyTargets = () => pageList().concat(cpages().filter(p => p.on === false && !p.saved).map(p => "c:" + p.id)).filter(n => n !== "night" && n !== EDIT.page && gridOf(n));
+function panelCopyTo(s){
+  return '<div class="ph"><button data-act="back">‹ Back</button><b>Copy to another page</b></div>' +
+    '<p class="pd">Makes a separate copy of this box, with its tiles and settings, in the first free space on the page you pick. This page stays as it is.</p>' +
+    copyTargets().map(n => '<button class="wide" data-act="copydo" data-id="' + esc(n) + '">' + esc(pageName(gridOf(n))) + '</button>').join("");
+}
 function panelBox(s){
   const L = live(s); if (!L.includes(EDIT.tile)) EDIT.tile = L[0] || null;
   const id = EDIT.tile, m = MODULES[id], [mw, mh] = bmin(s);
@@ -359,7 +367,8 @@ function panelBox(s){
   if (L.length) h += '<div class="kv0">Text size</div><div class="seg2">' + TSZ.map(([n, v]) => '<button data-act="ts" data-v="' + v + '"' + (((+s.ts || 1) === v) ? ' class="on"' : "") + '>' + n + '</button>').join("") + '</div>' +
     '<p class="pd">Text also shrinks a little on its own when the box is too small for it.</p>';
   h += '<div class="grp"><div class="kv"><span>Size' + (EDIT.ori === "p" ? " in portrait" : "") + '</span><b>' + (RG(s) ? RG(s).w + ' × ' + RG(s).h + ' squares' : "Not on this screen") + '</b></div>' + (L.length ? '<div class="kv"><span>Smallest it can be</span><b>' + mw + ' × ' + mh + '</b></div>' : "") + '</div>';
-  h += '<div class="btns">' + (L.length ? '<button data-act="fit">Usual size</button>' : "") + '<button data-act="grow">Fill free space</button>' + (L.length ? '<button data-act="dup">Duplicate</button>' : "") + '</div>';
+  h += '<div class="btns">' + (L.length ? '<button data-act="fit">Usual size</button>' : "") + '<button data-act="grow">Fill free space</button>' + (L.length ? '<button data-act="dup">Duplicate</button>' : "") + '</div>' +
+    (L.length && copyTargets().length ? '<div class="btns"><button data-act="copyto">Copy to another page…</button></div>' : "");
   h += '<button class="wide red" data-act="del">Remove this box</button>';
   h += '<p class="pd">Drag the box to move it; drop it on another box to swap or stack them. Drag an edge or corner to resize. Keys: arrows move, Shift+arrows resize, Delete removes, Esc goes back.</p>';
   return h;
@@ -606,10 +615,12 @@ function addEmptyBox(){
   remember(); const s = newBox(pg, R, size, o);
   EDIT.sel = s.id; EDIT.tile = null; relayout();
 }
-function duplicateBox(s){
-  const pg = curPg(), g = RG(s, pg); if (!g) return;
+// toName: copy the box to that page instead of beside itself (the editor stays on this page)
+function duplicateBox(s, toName){
+  const src = curPg(), g = RG(s, src); if (!g) return;
+  const pg = toName ? gridOf(toName) : src; if (!pg) return;
   const [mw, mh] = bmin(s), {o, R} = newSpot(pg, [g.w, g.h, mw, mh]);
-  if (!R){ flash("No room left on this page: make a box smaller first"); return; }
+  if (!R){ flash(toName ? "No room left on " + pageName(pg) + ": make a box there smaller first" : "No room left on this page: make a box smaller first"); return; }
   remember();
   const ids = live(s).map(oldId => {
     const src = tileItem(oldId); if (!src) return null;
@@ -622,6 +633,7 @@ function duplicateBox(s){
   setSmods(b, ids);
   if (s.every) b.every = s.every;
   if (s.ts) b.ts = s.ts;
+  if (toName){ EDIT.panel = null; relayout(); flash("Copied " + boxName(b) + " to " + pageName(pg), true); return; }
   EDIT.sel = b.id; EDIT.tile = ids[0] || null; EDIT.panel = null;
   relayout();
   flash("Duplicated " + boxName(b), true);
@@ -715,6 +727,8 @@ function boxAct(a, el){
   else if (a === "portauto"){ const pg = curPg(); remember(); (pg.slots || []).forEach(v => { delete v.p; }); relayout(); }
   else if (a === "grow" && s) growFree(s);
   else if (a === "dup" && s) duplicateBox(s);
+  else if (a === "copyto" && s){ EDIT.panel = "copyto"; edPaint(true); }
+  else if (a === "copydo" && s && id) duplicateBox(s, id);
   else if (a === "box") addEmptyBox();
   else if (a === "delpage"){
     const pg = curPg(); if (!pg || pg.id === "main" || pg.id === "night") return;

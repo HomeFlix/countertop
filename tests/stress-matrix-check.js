@@ -93,9 +93,12 @@ async function main() {
     if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     const failures = [], errors = [];
     let checked = 0;
+    // the Dinner tile shows breakfast, lunch, dinner or dessert by the time of day, and the demo calendar follows the date: fix both
+    const FIXED = new Date(2026, 10, 25, 18, 0, 0);
     for (const [W, H] of SCREENS) {
       for (const mode of CONTENT) {
-        const ctx = await openContext({ base: srv.base, viewport: { width: W, height: H }, useFixtures: true, interceptReports: true, label: "stress-" + W + "-" + mode, trace: false });
+        const ctx = await openContext({ base: srv.base, viewport: { width: W, height: H }, useFixtures: true, demoTime: FIXED, interceptReports: true, label: "stress-" + W + "-" + mode, trace: false });
+        await ctx.clock.install({ time: FIXED });
         await ctx.addInitScript({ content: contentScript(mode) });
         const pages = await Promise.all([0, 1, 2].map(async () => { const p = await ctx.newPage(); watchErrors(p, errors, { prefix: W + "x" + H + " " + mode }); return p; }));
         let next = 0;
