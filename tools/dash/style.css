@@ -573,13 +573,18 @@
   html.tscale [data-mod]:not([data-mod="stage"]):not([data-mod="photos"]) > *{zoom:var(--ts)}
   html.notitles .card > h3{display:none}
   html.clear .card{border-color:transparent}
-  html.light{--fg:#1a1f26;--fg2:#2b333d;--fg3:#4a5461;--dim:#4a5461;--faint:#7b8591;--line:rgba(0,0,0,.09);--inset:rgba(0,0,0,.05);--ok:#1e8a3c;--shadow:0 4px 18px rgba(0,0,0,.12)}
-  html.light .m-stage,html.light .m-team,html.light .m-photos,html.tcol .m-stage,html.tcol .m-team,html.tcol .m-photos{--fg:#e9ecf1;--fg2:#d5dbe3;--fg3:#c3cad3;--dim:#a9b1bb;--faint:#6b737e;--text:#e9ecf1;--text-dim:#a9b1bb;--text-faint:#6b737e;color:#e9ecf1}
+  html.light{--fg:#1a1f26;--fg2:#2b333d;--fg3:#4a5461;--dim:#4a5461;--faint:#7b8591;--line:rgba(0,0,0,.09);--inset:rgba(0,0,0,.05);--ok:#146a2b;--info:#1a5fa6;--warn:#8f4b00;--bad:#b3261e;--shadow:0 4px 18px rgba(0,0,0,.12)}
+  html.light .m-stage,html.light .m-team,html.light .m-photos,html.tcol .m-stage,html.tcol .m-team,html.tcol .m-photos{--fg:#e9ecf1;--fg2:#d5dbe3;--fg3:#c3cad3;--dim:#a9b1bb;--faint:#6b737e;--text:#e9ecf1;--text-dim:#a9b1bb;--text-faint:#6b737e;--ok:#9be38f;--info:#8fc3ff;--warn:#ffc850;--bad:#ff8a80;color:#e9ecf1}
   html.light header{text-shadow:none}
   html.light .dr,html.light .cell .e{background:var(--inset)}
   html.light .dr i,html.light .m-groc .ss i,html.light .m-dinner .chips i,html.light .sc .st,html.light .pill.dry{color:var(--dim)}
     html.light .day.today,html.light .cell.today{background:rgba(255,248,240,.95)}
   html.light .pill{background:#e3eefb;border-color:#b9d3f0;color:#173a5e}
+  html.light .pill.dry{background:transparent;border-color:transparent;color:var(--dim)}      /* the calm "dry" note is plain text, not an alert box */
+  /* page dots, the gear and the stack dots were white: they vanished on a light page or tile */
+  html.light #dots i{background:rgba(0,0,0,.6)} html.light #dots i.on{background:var(--fg)}
+  html.light #gear{color:var(--fg)}
+  html.light .stkdots i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkdots i.on{background:#fff}
   /* a mouse (Mac preview or desktop browser) keeps its pointer; the Echo's touch screen hides it */
   @media (pointer:fine){ html,body{cursor:default} }
   html.preview,html.preview body{cursor:default}

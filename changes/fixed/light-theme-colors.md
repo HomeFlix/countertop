@@ -1,0 +1,1 @@
+- **Light themes read better.** Rain %, warnings and drops use darker colors on light themes, "Dry for the next 12 hours" is plain text again, and the Sun & Moon arc, Stocks line, Tempo cycle text, page dots, gear and Picture caption can be seen.

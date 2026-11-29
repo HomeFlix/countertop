@@ -10,7 +10,7 @@ Tile("image", {
   },
   css:`.m-img{padding:0;display:flex;align-items:center;justify-content:center;background:#000}
     .m-img img{width:100%;height:100%;display:block}
-    .m-img .cap{position:absolute;left:0;right:0;bottom:0;padding:24px 16px 10px;font-size:20px;background:linear-gradient(transparent,rgba(0,0,0,.7))}`,
+    .m-img .cap{color:#fff;position:absolute;left:0;right:0;bottom:0;padding:24px 16px 10px;font-size:20px;background:linear-gradient(transparent,rgba(0,0,0,.7))}`,
   cls:"m-img",
   render(el){
     const s = this.s;

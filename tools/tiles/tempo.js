@@ -34,7 +34,8 @@ Tile("tempo", {
     .m-tempo .tcyc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 9px;font-size:15px;color:var(--dim);padding-top:3px}
     .m-tempo .tcyc > span{white-space:nowrap}
     .m-tempo .tcyc b{font-weight:600}
-    .m-tempo .tcyc .b{color:#9ec5ff}.m-tempo .tcyc .w{color:#f0f3f8}.m-tempo .tcyc .r{color:#ff9f9f}`,
+    .m-tempo .tcyc .b{color:#9ec5ff}.m-tempo .tcyc .w{color:#f0f3f8}.m-tempo .tcyc .r{color:#ff9f9f}
+    html.light .m-tempo .tcyc .b{color:var(--info)} html.light .m-tempo .tcyc .w{color:var(--fg)} html.light .m-tempo .tcyc .r{color:var(--bad)}`,
 
   render(el){
     const s = this.s;

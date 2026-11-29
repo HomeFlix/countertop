@@ -16,6 +16,7 @@ Tile("stocks", {
     .m-stocks .sk .v small{display:block;font-size:17px}
     .m-stocks .up{color:var(--ok)} .m-stocks .dn{color:var(--bad)}
     .m-stocks svg{width:90px;height:32px}
+    html.light .m-stocks .pc{stroke:rgba(0,0,0,.5)}
     .m-stocks.mini h3{display:none} .m-stocks.mini .sk{padding:3px 0}
     .slot.narrow > .m-stocks svg{display:none} .slot.narrow > .m-stocks .sk{grid-template-columns:minmax(0,1fr) auto}`,
   cls:"m-stocks",
@@ -56,7 +57,7 @@ Tile("stocks", {
       if (this.s.chart !== false && q.spark && q.spark.length > 2){
         const lo = Math.min(...q.spark, q.prev || Infinity), hi = Math.max(...q.spark, q.prev || -Infinity), sp = hi - lo || 1;
         const pts = q.spark.map((v, i) => (i / (q.spark.length - 1) * 90).toFixed(1) + "," + (30 - (v - lo) / sp * 28).toFixed(1)).join(" ");
-        sv = '<svg viewBox="0 0 90 32">' + (q.prev ? '<line x1="0" x2="90" y1="' + (30 - (q.prev - lo) / sp * 28).toFixed(1) + '" y2="' + (30 - (q.prev - lo) / sp * 28).toFixed(1) + '" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 3"/>' : "") +
+        sv = '<svg viewBox="0 0 90 32">' + (q.prev ? '<line x1="0" x2="90" y1="' + (30 - (q.prev - lo) / sp * 28).toFixed(1) + '" y2="' + (30 - (q.prev - lo) / sp * 28).toFixed(1) + '" class="pc" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 3"/>' : "") +
           '<polyline fill="none" style="stroke:' + (ch >= 0 ? "var(--ok)" : "var(--bad)") + '" stroke-width="2" points="' + pts + '"/></svg>';
       }
       const price = q.price >= 1000 ? Math.round(q.price).toLocaleString() : q.price.toFixed(2);
