@@ -13,7 +13,7 @@ async function main() {
     onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
     const srv = await startServer(data);
     onCleanup(() => srv.stop());
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 800 }, label: "snapshot" });
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1280, height: 800 }, useFixtures: true, realSaves: true, label: "snapshot" });
     const errs = [];
     const dash = await ctx.newPage();
     watchErrors(dash, errs, { prefix: "dash" });

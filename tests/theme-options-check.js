@@ -51,9 +51,11 @@ async function main() {
     assert.equal((await fetch(srv.base + "/wallpaper/w-000000000000")).status, 404);
     assert.equal((await fetch(srv.base + "/wallpaper/..%2fdashboard.json")).status, 404);
 
-    const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, interceptReports: true, label: "options" });
+    const FIXED = new Date(2026, 10, 25, 18, 0, 0);
+    const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, demoTime: FIXED, realSaves: true, interceptReports: true, label: "options" });
+    const errs = [];
     const page = await ctx.newPage();
-    watchErrors(page, [], { prefix: "dash" });
+    watchErrors(page, errs, { prefix: "dash" });
     const load = async id => {
       await page.goto(srv.base + "/dash/content?still=1&theme=" + id, { waitUntil: "load" });
       await until(() => page.evaluate(() => document.querySelectorAll(".card").length > 3), "cards for " + id);
@@ -125,7 +127,7 @@ async function main() {
 
     // ----- nothing local leaves: shared theme, shared layout, gallery submission
     const ctl = await ctx.newPage();
-    watchErrors(ctl, [], { prefix: "ctl", ignoreConsole: t => /reported: config: TypeError: Failed to fetch/.test(t) });
+    watchErrors(ctl, errs, { prefix: "ctl", ignoreConsole: t => /reported: config: TypeError: Failed to fetch/.test(t) });
     await ctl.goto(srv.base + "/control", { waitUntil: "load" });
     await until(() => ctl.evaluate(() => typeof mods === "object" && !!mods.look), "Controls loaded");
     const shared = await ctl.evaluate(() => {
@@ -136,7 +138,7 @@ async function main() {
     assert.equal(shared.values.bg, "Gradient", "a theme on a wallpaper falls back to a gradient");
     assert.ok(!("wallpaper" in shared.values) && !("album" in shared.values));
     for (const s of [shared.code, shared.layout]) { assert.ok(!s.includes(WALL), "the wallpaper id doesn't travel"); assert.ok(!s.includes("family"), "the album doesn't travel"); }
-    assert.deepEqual(shared.every, { bg: "Photos", fxPick: ["snow"], ...Object.fromEntries(Object.entries(await ctl.evaluate(() => THEMELIB.BASE)).filter(([k]) => false)) });
+    assert.deepEqual(shared.every, { bg: "Photos", fxPick: ["snow"] });
     // and a file or code that carries them in is ignored on the way in
     const read = await ctl.evaluate(() => themeRead({ values: { accent: "#112233", wallpaper: "w-aaaaaaaaaaaa", album: "x", bg: "Wallpaper" } }).values);
     assert.deepEqual(read, { accent: "#112233", bg: "Wallpaper" });
@@ -189,8 +191,9 @@ async function main() {
     assert.equal((await val("fxPick")).includes(first), !["snow"].includes(first) ? true : false);
     await click('[data-lact="fxmode"][data-id="mine"]');
     assert.deepEqual(await val("fxPick"), []);
+    assert.deepEqual(errs, [], "unexpected errors in theme-options-check");
     console.log("✓ theme options draw, fit the grid editor, and keep local wallpapers and albums home");
   });
   process.exit(ok ? 0 : 1);
 }
-main();
+main().catch(e => { console.error(e); process.exit(1); });
