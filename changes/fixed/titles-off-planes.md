@@ -1,0 +1,1 @@
+- **Titles off works on Planes.** The Planes tile name is hidden when Titles is off, and its "N within" count stays.
