@@ -5,77 +5,59 @@
 // and safe mode turns them all off.
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/sandbox-check.js
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const net = require("node:net");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { chromium } = require("playwright");
+const { root, sleep, until, makeDataDir, startServer, runSuite } = require("./pw-helper");
 
-const root = path.join(__dirname, "..");
-const fixtures = fs.readFileSync(path.join(root, "demo", "fixtures", "demo-data.js"), "utf8");
-const freePort = () => new Promise(res => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const until = async (f, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) throw new Error("timed out waiting for " + what); await sleep(100); } };
 const BUILTINS = { countdown: { dates: ["Trip, 2099-06-14", "Party, 2099-03-02"] }, note: { text: ["Wi-Fi: <home>", "pass"], title: true },
   agenda: { count: 4 }, stocks: { syms: ["^GSPC", "ACME"] } };
 
 async function main() {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), "countertop-sandbox-"));
-  for (const f of fs.readdirSync(path.join(root, "demo", "work"))) fs.copyFileSync(path.join(root, "demo", "work", f), path.join(data, f));
-  const dir = path.join(data, "community", "tiles");
-  fs.mkdirSync(dir, { recursive: true });
-  const fx = path.join(root, "tests", "fixtures", "community-tiles");      // the test tiles (not the test gallery folder beside them)
-  for (const f of fs.readdirSync(fx).filter(f => f.endsWith(".json"))) fs.copyFileSync(path.join(fx, f), path.join(dir, f));
-  // the four built-ins on the tile API, as community tiles: their own file, unchanged but for the name
-  for (const type of Object.keys(BUILTINS)) {
-    const src = fs.readFileSync(path.join(root, "tools", "tiles", type + ".js"), "utf8");
-    let def = null;
-    require("node:vm").runInNewContext(src, { Tile: (t, d) => { def = d; } });
-    const field = k => JSON.parse(JSON.stringify(def[k] || []));
-    const settings = JSON.parse(JSON.stringify(def.settings || {}));
-    fs.writeFileSync(path.join(dir, "x-" + type + ".json"), JSON.stringify({ countertop: "tile", id: "x-" + type, version: 1, name: "x " + type,
-      feeds: field("feeds"), hosts: field("hosts"), uses: field("uses"), settings, code: src.replace('Tile("' + type + '"', 'Tile("x-' + type + '"') }));
-  }
-  const cfgFile = path.join(data, "dashboard.json"), cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8")), m = cfg.modules;
-  const T = (id, type, settings, name) => ({ id, type, settings: settings || {}, ...(name ? { name } : {}) });
-  const box = (id, mod, x, y, w = 12, h = 16) => ({ id, mod, x, y, w, h });
-  m.tiles.settings.items.push(T("moon_a", "moon-facts", { label: "Taps" }), T("next_a", "next-up"), T("soon_a", "soon-days"), T("hostile_a", "hostile"),
-    T("soon_b", "soon-days", { date: "2099-01-01" }), T("soon_c", "soon-days"), T("leave_a", "leaver"));
-  const main = m.pages.settings.items.find(p => p.id === "main");
-  m.night.on = false;
-  main.slots = [box("b1", "moon_a", 0, 0), box("b2", "next_a", 12, 0), box("b3", "soon_a", 24, 0), box("b4", "hostile_a", 36, 0),
-    { id: "b5", mod: "soon_c", more: ["soon_b"], every: 5, x: 0, y: 16, w: 12, h: 16 }];
-  // page 2: each built-in in the page and in a frame, side by side
-  const cmp = { id: "cmp", name: "Compare", on: true, slots: [] };
-  Object.keys(BUILTINS).forEach((type, i) => {
-    m.tiles.settings.items.push(T("in_" + type, type, BUILTINS[type], "Same"), T("fr_" + type, "x-" + type, BUILTINS[type], "Same"));
-    cmp.slots.push(box("ci" + i, "in_" + type, i * 12, 0), box("cf" + i, "fr_" + type, i * 12, 16));
-  });
-  // page 3: seven community tiles, one more than a screen runs
-  const full = { id: "full", name: "Full", on: true, slots: [] };
-  for (let i = 0; i < 7; i++) { m.tiles.settings.items.push(T("spin_" + i, "spinner", {}, "Spin " + i)); full.slots.push(box("f" + i, "spin_" + i, (i % 4) * 12, i < 4 ? 0 : 16)); }
-  const away = { id: "away", name: "Away", on: true, slots: [box("l1", "leave_a", 0, 0)] };
-  m.pages.settings.items = m.pages.settings.items.filter(p => p.id === "main" || p.id === "night").concat([cmp, full, away]);
-  fs.writeFileSync(cfgFile, JSON.stringify(cfg));
+  await runSuite("sandbox-check", async ({ openContext, watchErrors, onCleanup }) => {
+    const data = makeDataDir("sandbox", {
+      setup(dir, cfg) {
+        const cdir = path.join(dir, "community", "tiles");
+        fs.mkdirSync(cdir, { recursive: true });
+        const fx = path.join(root, "tests", "fixtures", "community-tiles");      // the test tiles (not the test gallery folder beside them)
+        for (const f of fs.readdirSync(fx).filter(f => f.endsWith(".json"))) fs.copyFileSync(path.join(fx, f), path.join(cdir, f));
+        // the four built-ins on the tile API, as community tiles: their own file, unchanged but for the name
+        for (const type of Object.keys(BUILTINS)) {
+          const src = fs.readFileSync(path.join(root, "tools", "tiles", type + ".js"), "utf8");
+          let def = null;
+          require("node:vm").runInNewContext(src, { Tile: (t, d) => { def = d; } });
+          const field = k => JSON.parse(JSON.stringify(def[k] || []));
+          const settings = JSON.parse(JSON.stringify(def.settings || {}));
+          fs.writeFileSync(path.join(cdir, "x-" + type + ".json"), JSON.stringify({ countertop: "tile", id: "x-" + type, version: 1, name: "x " + type,
+            feeds: field("feeds"), hosts: field("hosts"), uses: field("uses"), settings, code: src.replace('Tile("' + type + '"', 'Tile("x-' + type + '"') }));
+        }
+        const m = cfg.modules;
+        const T = (id, type, settings, name) => ({ id, type, settings: settings || {}, ...(name ? { name } : {}) });
+        const box = (id, mod, x, y, w = 12, h = 16) => ({ id, mod, x, y, w, h });
+        m.tiles.settings.items.push(T("moon_a", "moon-facts", { label: "Taps" }), T("next_a", "next-up"), T("soon_a", "soon-days"), T("hostile_a", "hostile"),
+          T("soon_b", "soon-days", { date: "2099-01-01" }), T("soon_c", "soon-days"), T("leave_a", "leaver"));
+        const main = m.pages.settings.items.find(p => p.id === "main");
+        main.slots = [box("b1", "moon_a", 0, 0), box("b2", "next_a", 12, 0), box("b3", "soon_a", 24, 0), box("b4", "hostile_a", 36, 0),
+          { id: "b5", mod: "soon_c", more: ["soon_b"], every: 5, x: 0, y: 16, w: 12, h: 16 }];
+        // page 2: each built-in in the page and in a frame, side by side
+        const cmp = { id: "cmp", name: "Compare", on: true, slots: [] };
+        Object.keys(BUILTINS).forEach((type, i) => {
+          m.tiles.settings.items.push(T("in_" + type, type, BUILTINS[type], "Same"), T("fr_" + type, "x-" + type, BUILTINS[type], "Same"));
+          cmp.slots.push(box("ci" + i, "in_" + type, i * 12, 0), box("cf" + i, "fr_" + type, i * 12, 16));
+        });
+        // page 3: seven community tiles, one more than a screen runs
+        const full = { id: "full", name: "Full", on: true, slots: [] };
+        for (let i = 0; i < 7; i++) { m.tiles.settings.items.push(T("spin_" + i, "spinner", {}, "Spin " + i)); full.slots.push(box("f" + i, "spin_" + i, (i % 4) * 12, i < 4 ? 0 : 16)); }
+        const away = { id: "away", name: "Away", on: true, slots: [box("l1", "leave_a", 0, 0)] };
+        m.pages.settings.items = m.pages.settings.items.filter(p => p.id === "main" || p.id === "night").concat([cmp, full, away]);
+      },
+    });
+    onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const srv = await startServer(data);
+    onCleanup(() => srv.stop());
+    const base = srv.base;
 
-  const port = await freePort(), base = "http://127.0.0.1:" + port;
-  const server = spawn(process.env.PYTHON || "python3", [path.join(root, "tools", "countertop.py"), "--port", String(port)],
-    { env: { ...process.env, COUNTERTOP_DATA: data, COUNTERTOP_NO_UPDATE_CHECK: "1" }, stdio: ["ignore", "pipe", "pipe"] });
-  let log = "";
-  server.stdout.on("data", d => log += d);
-  server.stderr.on("data", d => log += d);
-  let browser;
-  try {
-    for (let i = 0; ; i++) {
-      try { if ((await fetch(base + "/version")).ok) break; } catch (e) { /* not up yet */ }
-      if (i > 50) throw new Error("server didn't start:\n" + log);
-      await sleep(200);
-    }
-    browser = await chromium.launch();
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     // made-up feeds for the dashboard only; the frames get nothing injected
-    await ctx.addInitScript({ content: "if (!location.pathname.startsWith('/tile-frame')) {" + fixtures + "}" });
+    const ctx = await openContext({ base, viewport: { width: 1920, height: 1080 }, useFixtures: true, realSaves: true, label: "sandbox" });
     const outside = [], fetches = [];
     await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith(base) || u.startsWith("data:") || u.startsWith("blob:")) return r.continue(); outside.push(u); return r.abort(); });
     // the server's site reader, answered here (the test has no internet): it records who asked for what
@@ -92,7 +74,10 @@ async function main() {
     });
     const page = await ctx.newPage();
     const errors = [];
-    page.on("pageerror", e => errors.push(e.message));
+    watchErrors(page, errors, {
+      prefix: "sandbox",
+      ignoreConsole: t => /Content Security Policy|sandboxed|SecurityError|Blocked|Unsafe attempt to initiate navigation/.test(t),
+    });
     const reports = [];
     page.on("request", rq => { if (rq.url().endsWith("/report") && rq.postData()) reports.push(rq.postData()); });
     await page.goto(base + "/dash/content");
@@ -240,11 +225,7 @@ async function main() {
     assert.deepEqual(errors, []);
     const bad = reports.filter(r => /js-error/.test(r) && !/community tile (hostile|leaver)/.test(r));
     assert.deepEqual(bad, [], "no page errors except the two test tiles'");
-  } finally {
-    if (browser) await browser.close();
-    server.kill();
-    fs.rmSync(data, { recursive: true, force: true });
-  }
+  });
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

@@ -6,47 +6,34 @@
 // The test tile is tests/fixtures/community-tiles/key-check.json; its site reads are answered here (no internet).
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/key-check.js
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const net = require("node:net");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { chromium } = require("playwright");
+const { root, until, boxOf, makeDataDir, startServer, runSuite, touchSession } = require("./pw-helper");
 
-const root = path.join(__dirname, "..");
-const freePort = () => new Promise(res => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const until = async (f, what, ms = 10000) => { const t0 = Date.now(); for (;;) { const v = await Promise.resolve().then(f).catch(() => false); if (v) return v; if (Date.now() - t0 > ms) throw new Error("timed out waiting for " + what); await sleep(100); } };
 const KEY = "sk-test/KEY+check=42", TOKEN = "tok-check-98765";
 
 async function main() {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), "countertop-keys-"));
-  for (const f of fs.readdirSync(path.join(root, "demo", "work"))) fs.copyFileSync(path.join(root, "demo", "work", f), path.join(data, f));
-  fs.mkdirSync(path.join(data, "community", "tiles"), { recursive: true });
-  fs.copyFileSync(path.join(root, "tests", "fixtures", "community-tiles", "key-check.json"), path.join(data, "community", "tiles", "key-check.json"));
-  const cfgFile = path.join(data, "dashboard.json"), cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8")), m = cfg.modules;
-  m.night.on = false;
-  m.tiles.settings.items.push({ id: "kc_a", type: "key-check", settings: {} });
-  const main = m.pages.settings.items.find(p => p.id === "main");
-  main.slots = [{ id: "a1", mod: "kc_a", x: 0, y: 0, w: 24, h: 16 }];
-  m.pages.settings.items = [main];
-  fs.writeFileSync(cfgFile, JSON.stringify(cfg));
+  await runSuite("key-check", async ({ openContext, watchErrors, onCleanup }) => {
+    const data = makeDataDir("keys", {
+      setup(dir, cfg) {
+        fs.mkdirSync(path.join(dir, "community", "tiles"), { recursive: true });
+        fs.copyFileSync(path.join(root, "tests", "fixtures", "community-tiles", "key-check.json"), path.join(dir, "community", "tiles", "key-check.json"));
+        const m = cfg.modules;
+        m.tiles.settings.items.push({ id: "kc_a", type: "key-check", settings: {} });
+        const main = m.pages.settings.items.find(p => p.id === "main");
+        main.slots = [{ id: "a1", mod: "kc_a", x: 0, y: 0, w: 24, h: 16 }];
+        m.pages.settings.items = [main];
+      },
+    });
+    onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const cfgFile = path.join(data, "dashboard.json");
+    fs.writeFileSync(path.join(data, "tile-keys.json"), "{}");
 
-  const port = await freePort(), base = "http://127.0.0.1:" + port;
-  const server = spawn(process.env.PYTHON || "python3", [path.join(root, "tools", "countertop.py"), "--port", String(port)],
-    { env: { ...process.env, COUNTERTOP_DATA: data, COUNTERTOP_NO_UPDATE_CHECK: "1" }, stdio: ["ignore", "pipe", "pipe"] });
-  let log = "";
-  server.stdout.on("data", d => log += d);
-  server.stderr.on("data", d => log += d);
-  let browser;
-  try {
-    for (let i = 0; ; i++) {
-      try { if ((await fetch(base + "/version")).ok) break; } catch (e) { /* not up yet */ }
-      if (i > 50) throw new Error("server didn't start:\n" + log);
-      await sleep(200);
-    }
-    browser = await chromium.launch();
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, hasTouch: true });
+    const srv = await startServer(data);
+    onCleanup(() => srv.stop());
+    const base = srv.base;
+
+    const ctx = await openContext({ base, viewport: { width: 1920, height: 1080 }, hasTouch: true, useFixtures: true, realSaves: true, label: "keys" });
     const sent = [];
     await ctx.route("**/*", r => { const u = r.request().url(); if (r.request().postData()) sent.push(u + " " + r.request().postData()); return u.startsWith(base) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
     // the sites, as the server hands them to the tile: the keys' own site saw them (blanked out), the other didn't
@@ -56,16 +43,10 @@ async function main() {
       if (url.startsWith("https://httpbin.org/anything")) return r.fulfill({ json: { headers: keys.key ? { "X-Api-Key": "********" } : {}, args: keys.token ? { token: "********" } : {} } });
       return r.fulfill({ json: { headers: {}, args: {} } });
     });
-    await ctx.addInitScript(() => { Element.prototype.requestFullscreen = function () { return Promise.resolve(); }; });
-    fs.writeFileSync(path.join(data, "tile-keys.json"), "{}");
     const page = await ctx.newPage();
     const errors = [];
-    page.on("pageerror", e => errors.push(e.message));
-    const cdp = await ctx.newCDPSession(page);
-    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-    const tap = async (x, y) => { await touch("touchStart", x, y); await sleep(60); await touch("touchEnd"); };
-    const hold = async (x, y, ms = 1000) => { await touch("touchStart", x, y); await sleep(ms); await touch("touchEnd"); };
-    const centre = async loc => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    watchErrors(page, errors, { prefix: "keys" });
+    const { tap, hold, centre } = await touchSession(ctx, page);
     const dashL = () => page.frameLocator("iframe >> nth=-1");
     const dash = () => page.frames().find(f => /\/dash\/content/.test(f.url()));
     const D = async fn => (await until(dash, "the dashboard")).evaluate(fn);
@@ -84,7 +65,7 @@ async function main() {
     console.log("✓ the tile starts with no keys, and says so");
 
     // --- hold the tile, type the key in its settings, tap Save key ---
-    const fb = await (await until(() => dashL().locator('[data-mod="kc_a"] iframe').boundingBox(), "the frame")).valueOf();
+    const fb = await boxOf(dashL().locator('[data-mod="kc_a"] iframe'), "the frame");
     await hold(fb.x + 60, fb.y + 60);
     await until(() => D(() => EDIT.on && EDIT.tile === "kc_a"), "the editor with the tile picked");
     const field = dashL().locator('input[data-tk="key"]');
@@ -121,12 +102,13 @@ async function main() {
       assert.ok(!(await (await fetch(base + "/status")).text()).includes(k), "Status never has a key");
       assert.ok(!(await everything()).includes(k), "no page or frame holds a key");
       assert.ok(!sent.filter(s => !s.includes("/tile-key ")).some(s => s.includes(k)), "only the save itself carried the key");
-      assert.ok(!log.includes(k), "the server's log never shows a key");
+      assert.ok(!srv.log().includes(k), "the server's log never shows a key");
     }
     console.log("✓ neither key is in the settings, /config, Status, any page or frame, any other request, or the log");
 
     // a layout shared from Controls leaves key settings out, whatever is written in them
     const ctl = await ctx.newPage();
+    watchErrors(ctl, errors, { prefix: "ctl" });
     await ctl.goto(base + "/control");
     const packed = await until(() => ctl.evaluate(() => {
       if (typeof libPack !== "function" || !mods.tiles) return null;
@@ -178,7 +160,7 @@ async function main() {
     console.log("✓ Home Assistant tiles never share or import their lock switch, their taps setting or renamed things");
 
     // --- Remove key ---
-    const fb2 = await dashL().locator('[data-mod="kc_a"] iframe').boundingBox();
+    const fb2 = await boxOf(dashL().locator('[data-mod="kc_a"] iframe'), "the frame again");
     await hold(fb2.x + 60, fb2.y + 60);
     await until(() => D(() => EDIT.on && EDIT.tile === "kc_a"), "the editor again");
     await tap(...await centre(dashL().locator('[data-act="tkrm"][data-k="key"]')));
@@ -190,11 +172,7 @@ async function main() {
 
     assert.deepEqual(errors, []);
     console.log("✓ no page errors");
-  } finally {
-    if (browser) await browser.close();
-    server.kill();
-    fs.rmSync(data, { recursive: true, force: true });
-  }
+  });
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

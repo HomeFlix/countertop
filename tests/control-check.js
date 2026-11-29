@@ -4,65 +4,44 @@
 // the frame sees device states but not which devices were picked; nothing works while editing.
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/control-check.js
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const net = require("node:net");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { chromium } = require("playwright");
-
-const root = path.join(__dirname, "..");
-const freePort = () => new Promise(res => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const until = async (f, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) throw new Error("timed out waiting for " + what); await sleep(100); } };
-const py = process.env.PYTHON || "python3";
+const { root, sleep, until, boxOf, makeDataDir, startServer, startFakeHA, runSuite } = require("./pw-helper");
 
 async function main() {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), "countertop-controls-"));
-  for (const f of fs.readdirSync(path.join(root, "demo", "work"))) fs.copyFileSync(path.join(root, "demo", "work", f), path.join(data, f));
-  const dir = path.join(data, "community", "tiles");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join(root, "tests", "fixtures", "community-tiles", "front-porch.json"), path.join(dir, "front-porch.json"));
+  await runSuite("control-check", async ({ openContext, watchErrors, onCleanup }) => {
+    const ha = await startFakeHA();
+    onCleanup(() => ha.stop());
+    const calls = () => ha.calls().map(l => l.replace(/^called \/api\/services\/\w+\//, ""));
 
-  const haPort = await freePort();
-  const ha = spawn(py, [path.join(root, "tests", "fake_ha.py"), "--port", String(haPort)], { stdio: ["ignore", "pipe", "pipe"] });
-  let haLog = "";
-  ha.stdout.on("data", d => haLog += d);
-  const calls = () => haLog.split("\n").filter(l => l.startsWith("called ")).map(l => l.replace(/^called \/api\/services\/\w+\//, ""));
-  const srcFile = path.join(data, "sources.json");
-  const sources = fs.existsSync(srcFile) ? JSON.parse(fs.readFileSync(srcFile, "utf8")) : {};
-  sources.homeassistant = [{ id: "ha1", name: "Home", url: "http://127.0.0.1:" + haPort, token: "countertop-test" }];
-  fs.writeFileSync(srcFile, JSON.stringify(sources));
+    const data = makeDataDir("controls", {
+      setup(dir, cfg) {
+        const cdir = path.join(dir, "community", "tiles");
+        fs.mkdirSync(cdir, { recursive: true });
+        fs.copyFileSync(path.join(root, "tests", "fixtures", "community-tiles", "front-porch.json"), path.join(cdir, "front-porch.json"));
+        const srcFile = path.join(dir, "sources.json");
+        const sources = fs.existsSync(srcFile) ? JSON.parse(fs.readFileSync(srcFile, "utf8")) : {};
+        sources.homeassistant = [{ id: "ha1", name: "Home", url: ha.url, token: "countertop-test" }];
+        fs.writeFileSync(srcFile, JSON.stringify(sources));
 
-  const cfgFile = path.join(data, "dashboard.json"), cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8")), m = cfg.modules;
-  m.tiles.settings.items.push({ id: "porch_a", type: "front-porch", settings: { "@src": "ha1", "@light": "light.porch", "@lock": "lock.front_door", "@secure": true, note: "hi" } });
-  const main = m.pages.settings.items.find(p => p.id === "main");
-  m.night.on = false;
-  main.slots = [{ id: "b1", mod: "porch_a", x: 0, y: 0, w: 16, h: 16 }];
-  m.pages.settings.items = m.pages.settings.items.filter(p => p.id === "main" || p.id === "night")
-    .concat([{ id: "two", name: "Two", on: true, slots: [{ id: "n1", mod: "note_a", x: 0, y: 0, w: 12, h: 8 }] }]);
-  m.tiles.settings.items.push({ id: "note_a", type: "note", settings: { text: ["Second page"] } });
-  fs.writeFileSync(cfgFile, JSON.stringify(cfg));
+        const m = cfg.modules;
+        m.tiles.settings.items.push({ id: "porch_a", type: "front-porch", settings: { "@src": "ha1", "@light": "light.porch", "@lock": "lock.front_door", "@secure": true, note: "hi" } });
+        const main = m.pages.settings.items.find(p => p.id === "main");
+        main.slots = [{ id: "b1", mod: "porch_a", x: 0, y: 0, w: 16, h: 16 }];
+        m.pages.settings.items = m.pages.settings.items.filter(p => p.id === "main" || p.id === "night")
+          .concat([{ id: "two", name: "Two", on: true, slots: [{ id: "n1", mod: "note_a", x: 0, y: 0, w: 12, h: 8 }] }]);
+        m.tiles.settings.items.push({ id: "note_a", type: "note", settings: { text: ["Second page"] } });
+      },
+    });
+    onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const srv = await startServer(data);
+    onCleanup(() => srv.stop());
+    const base = srv.base;
 
-  const port = await freePort(), base = "http://127.0.0.1:" + port;
-  const server = spawn(py, [path.join(root, "tools", "countertop.py"), "--port", String(port)],
-    { env: { ...process.env, COUNTERTOP_DATA: data, COUNTERTOP_NO_UPDATE_CHECK: "1" }, stdio: ["ignore", "pipe", "pipe"] });
-  let log = "";
-  server.stdout.on("data", d => log += d);
-  server.stderr.on("data", d => log += d);
-  let browser;
-  try {
-    for (let i = 0; ; i++) {
-      try { if ((await fetch(base + "/version")).ok) break; } catch (e) { /* not up yet */ }
-      if (i > 50) throw new Error("server didn't start:\n" + log);
-      await sleep(200);
-    }
-    browser = await chromium.launch();
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    await ctx.route("**/*", r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
+    const ctx = await openContext({ base, viewport: { width: 1920, height: 1080 }, useFixtures: true, realSaves: true, label: "controls" });
     const page = await ctx.newPage();
     const errors = [];
-    page.on("pageerror", e => errors.push(e.message));
+    watchErrors(page, errors, { prefix: "controls" });
     await page.goto(base + "/dash/content");
     const frame = () => page.frames().find(f => f.url().includes("/tile-frame/front-porch?"));
     const inFrame = async (sel, want) => {
@@ -78,7 +57,7 @@ async function main() {
     await until(async () => /Porch light/.test(await btn("on").textContent()), "the device's own name on its button");
     assert.deepEqual(await tile.locator(".sbxc button").evaluateAll(b => b.map(x => x.firstChild.textContent)), ["Turn on", "Turn off", "Lock", "Unlock"]);
     assert.match(await btn("unlock").textContent(), /Front door/);
-    const [fb, cb] = [await tile.locator("iframe").boundingBox(), await tile.locator(".sbxc").boundingBox()];
+    const [fb, cb] = [await boxOf(tile.locator("iframe"), "tile iframe"), await boxOf(tile.locator(".sbxc"), "tile buttons")];
     assert.ok(cb.y >= fb.y + fb.height, "the buttons sit below the frame, not over it");
     await inFrame("[data-dev]", /off/);
     assert.equal(await inFrame(".keys"), "note", "the frame doesn't see which devices were picked");
@@ -132,13 +111,13 @@ async function main() {
     console.log("✓ the buttons are off while the screen is being edited");
 
     // --- holding a finger on a tile that takes taps starts editing, with that tile picked ---
-    const fb2 = await tile.locator("iframe").boundingBox();
+    const fb2 = await boxOf(tile.locator("iframe"), "tile iframe before hold");
     await page.mouse.move(fb2.x + 30, fb2.y + 30);
     await page.mouse.down();
     await sleep(1000);
     await page.mouse.up();
     await until(() => page.evaluate(() => EDIT.on && EDIT.tile === "porch_a"), "the editor to open with the tile picked");
-    await page.evaluate(() => editExit(false));
+    await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.evaluate(() => editExit(false))]);
     console.log("✓ holding the tile opens the editor with it picked");
 
     // --- leaving the page says goodbye, so the quiet after it isn't a freeze, and coming back isn't a restart ---
@@ -176,7 +155,7 @@ async function main() {
 
     // --- the night page in Controls' preview stays on the night page, and leaving it goes back to the main page ---
     await page.goto(base + "/control");
-    await until(() => page.evaluate(() => typeof go === "function" && typeof pvWin().pageList === "function").catch(e => { console.log(e.message); return false; }), "Controls and its preview");
+    await until(() => page.evaluate(() => typeof go === "function" && typeof pvWin().pageList === "function").catch(() => false), "Controls and its preview");
     await page.evaluate(() => go("night"));
     await sleep(3500);
     assert.equal(await page.evaluate(() => pvWin().dashPage()), "night");
@@ -187,12 +166,7 @@ async function main() {
 
     assert.deepEqual(errors, []);
     console.log("✓ no page errors");
-  } finally {
-    if (browser) await browser.close();
-    server.kill();
-    ha.kill();
-    fs.rmSync(data, { recursive: true, force: true });
-  }
+  });
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
