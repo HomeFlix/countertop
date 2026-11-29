@@ -64,9 +64,9 @@ async function startServer(dataDir, envExtra = {}) {
   return { port, base, proc, log: () => log, stop: () => { try { proc.kill(); } catch (e) {} } };
 }
 
-async function startFakeHA() {
+async function startFakeHA(opts = {}) {
   const port = await freePort();
-  const proc = spawn(py, [path.join(root, "tests", "fake_ha.py"), "--port", String(port)], { stdio: ["ignore", "pipe", "pipe"] });
+  const proc = spawn(py, [path.join(root, "tests", "fake_ha.py"), "--port", String(port)].concat(opts.extras ? ["--extras"] : []), { stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   proc.stdout.on("data", d => { log += d; });
   proc.stderr.on("data", d => { log += d; });

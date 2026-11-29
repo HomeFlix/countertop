@@ -30,6 +30,7 @@ node tests/themes-check.js                  # needs Playwright + Chromium
 node tests/theme-compat-check.js                 # themes look exactly as before (needs Playwright + Chromium)
 node tests/key-check.js                     # needs Playwright + Chromium
 node tests/studio-check.js                  # needs Playwright + Chromium
+node tests/ha-light-check.js                # Home/Sensor controls readable on light themes (needs Playwright + Chromium)
 ```
 
 Restart the server after editing Python. Run the checks before you finish.

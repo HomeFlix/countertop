@@ -75,6 +75,12 @@ const THEMELIB = (function(){
     Light:{fg:"#1a1f26", fg2:"#2b333d", fg3:"#4a5461", dim:"#4a5461", faint:"#7b8591", line:"rgba(0,0,0,.09)", card:"250,251,253", op:.9}};
   const FADE = {fg:1, fg2:.88, fg3:.8, dim:.72, faint:.5};
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
+  // the ink for text on the accent color (a chip that is on, a message that asks): white or near-black, whichever reads better
+  function onAccent(hex){
+    const n = parseInt((HEX6.test(hex || "") ? hex : "#7cb7ff").slice(1), 16), L = c => { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+    const y = .2126 * L(n >> 16) + .7152 * L((n >> 8) & 255) + .0722 * L(n & 255);
+    return 1.05 / (y + .05) >= (y + .05) / .0558 ? "#ffffff" : "#0d1218";      // contrast with white vs with #0d1218 (luminance .0058)
+  }
   function resolve(v){
     const light = v.mode === "Light", A = AUTO[light ? "Light" : "Dark"];
     const tc = HEX6.test(v.textColor || "") ? v.textColor : "", bc = HEX6.test(v.bigColor || "") ? v.bigColor : "";
@@ -82,7 +88,7 @@ const THEMELIB = (function(){
     const text = {};                       // text colors as they show: a custom color, faded for the dimmer lines, else the automatic ones
     for (const k in FADE) text[k] = tc ? rgba(tc, FADE[k]) : A[k];
     return {light, op, tc, bc, text, fg:tc || A.fg, big:bc || tc || A.fg, line:A.line, card:"rgba(" + A.card + "," + op + ")",
-      accent:v.accent || "#7cb7ff", clear:v.tiles === "Clear"};
+      accent:v.accent || "#7cb7ff", onAccent:onAccent(v.accent), clear:v.tiles === "Clear"};
   }
   /* The shape of the dashboard for a theme: CSS variables for fonts, corners, tile edges and spacing. A null means "the usual value",
      so the variable is removed and the stylesheet's own default shows (old themes look exactly as they did). Used by the dashboard
@@ -130,5 +136,5 @@ const THEMELIB = (function(){
   for (const t of L) t.classic = CLASSIC.includes(t.id);
   // the themes to list: all but the classic ones, plus any in useIds (on the screen or on the schedule), plus all of them when showAll
   const listed = (useIds, showAll) => L.filter(t => showAll || !t.classic || (useIds || []).includes(t.id));
-  return {L, listed, BASE, LOCAL, FONTS, BODY_FONTS, DISPLAY_FONTS, DENSITY, SHAPES, SURFACES, GRADIENTS, TEXTURES, BG_CHOICES, CATEGORIES, resolve, tokens, spacing, background, portable, rgba, get, has: id => !!get(id), forStarter: key => L.find(t => t.starter === key) || null};
+  return {L, listed, BASE, LOCAL, FONTS, BODY_FONTS, DISPLAY_FONTS, DENSITY, SHAPES, SURFACES, GRADIENTS, TEXTURES, BG_CHOICES, CATEGORIES, resolve, onAccent, tokens, spacing, background, portable, rgba, get, has: id => !!get(id), forStarter: key => L.find(t => t.starter === key) || null};
 })();
