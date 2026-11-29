@@ -200,14 +200,14 @@ const HA = {
       C.push('<span class="cbtn' + (locked ? "" : " on") + '" data-ha="' + id + '" data-act="lock" data-v="' + (locked ? "unlock" : "lock") + '">' + (locked ? "🔓 Unlock" : "🔒 Lock") + '</span>');
     }
     else if (dom === "media_player"){
-      C.push('<span class="cbtn" data-ha="' + id + '" data-act="prev">⏮</span>');
-      C.push('<span class="cbtn" data-ha="' + id + '" data-act="play">' + (o.state === "playing" ? "⏸" : "▶") + '</span>');
-      C.push('<span class="cbtn" data-ha="' + id + '" data-act="next">⏭</span>');
+      C.push('<span class="cbtn" data-ha="' + id + '" data-act="prev"><i data-fx="⏮\uFE0E">⏮</i></span>');
+      C.push('<span class="cbtn" data-ha="' + id + '" data-act="play"><i data-fx="' + (o.state === "playing" ? "⏸" : "▶") + '\uFE0E">' + (o.state === "playing" ? "⏸" : "▶") + '</i></span>');
+      C.push('<span class="cbtn" data-ha="' + id + '" data-act="next"><i data-fx="⏭\uFE0E">⏭</i></span>');
       if (o.vol != null) C.push(step(null, o.vol + "%"));
     }
     else if (dom === "vacuum"){
       if (o.state === "docked" || o.state === "idle") C.push('<span class="cbtn on" data-ha="' + id + '" data-act="start">▶ Start</span>');
-      else { C.push('<span class="cbtn" data-ha="' + id + '" data-act="pause">⏸</span><span class="cbtn" data-ha="' + id + '" data-act="dock">🏠 Base</span>'); }
+      else { C.push('<span class="cbtn" data-ha="' + id + '" data-act="pause"><i data-fx="⏸\uFE0E">⏸</i></span><span class="cbtn" data-ha="' + id + '" data-act="dock">🏠 Base</span>'); }
     }
     else if (dom === "alarm_control_panel"){
       const F = o.feats || 0, modes = [["disarm", "Disarm", true], ["arm_home", "Home", !!(F & 1)], ["arm_away", "Away", !!(F & 2)], ["arm_night", "Night", !!(F & 4)], ["arm_vacation", "Vacation", !!(F & 8)]];
@@ -225,7 +225,7 @@ const HA = {
       C.push('<span class="cbtn on" data-ha="' + id + '" data-act="press">▶ Press</span>');
     }
     else if (dom === "sensor" || dom === "binary_sensor" || dom === "device_tracker" || dom === "person"){
-      C.push('<span class="cbtn" data-ha="' + id + '" data-act="refresh" title="Refresh now">🔄</span>');
+      C.push('<span class="cbtn" data-ha="' + id + '" data-act="refresh" title="Refresh now"><i data-fx="↻">🔄</i></span>');
     }
     if (tapDef === "toggle") C.push('<span class="tg' + (this.isOn(o) && o.domain !== "cover" ? " on" : "") + '"></span>');
     else if (tapDef === "run") C.push('<span class="run">Run</span>');

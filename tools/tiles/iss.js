@@ -4,7 +4,7 @@ viewTile("iss", {
   desc:"Where the International Space Station is right now, on a world map with its path, height and speed."
 }, {
   build(box){
-    box.innerHTML = '<div class="map" data-keep><div class="lyr base"></div><svg class="trk"></svg><div class="iss">🛰️</div></div><div class="ovl tl"><b>Space station</b><span class="is"></span></div>' + OSM_CREDIT;
+    box.innerHTML = '<div class="map" data-keep><div class="lyr base"></div><svg class="trk"></svg><div class="iss"><i data-fx="◉">🛰️</i></div></div><div class="ovl tl"><b>Space station</b><span class="is"></span></div>' + OSM_CREDIT;
     this.box = box;
   },
   show(){ this.active = true; this.poll(); },

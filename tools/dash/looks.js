@@ -17,11 +17,20 @@ function lookText(s){
   }
   return t;
 }
+/* A glyph that is the control or marker itself (a play button, the plane on the map) is marked data-fx="what to show instead".
+   In Simple symbols and No emoji it becomes that plain text (empty: nothing, when a label already says it); it is never stripped
+   to a blank button. Decorative emoji are untouched by this: they still go. */
+function lookFx(el){
+  if (el._fx0 === undefined) el._fx0 = el.textContent;
+  const v = LOOK.plain ? el.getAttribute("data-fx") : el._fx0;
+  if (el.textContent !== v) el.textContent = v;
+}
 function lookApply(root){
   if (!LOOK.ready || (!LOOK.plain && !LOOK.swaps.length)) return;
+  if (LOOK.plain && root.querySelectorAll){ root.querySelectorAll("[data-fx]").forEach(lookFx); const own = root.closest && root.closest("[data-fx]"); if (own) lookFx(own); }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()){
-    if (n.parentNode && n.parentNode.closest && n.parentNode.closest("#edl,script,style")) continue;
+    if (n.parentNode && n.parentNode.closest && n.parentNode.closest("#edl,script,style,[data-fx]")) continue;
     const v = lookText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
   }
 }

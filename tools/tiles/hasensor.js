@@ -107,7 +107,7 @@ Tile("hasensor", {
       ctl = HA.controls(tgt, taps, s);
       modes = HA.modeChips(tgt);
       // a sensor being shown can always be refreshed, even when a control entity drives the tile
-      if (tgt !== o && /^(sensor|binary_sensor)$/.test(o.domain)) ctl = '<span class="ctl"><span class="cbtn" data-ha="' + esc(o.id) + '" data-act="refresh" title="Refresh now">🔄</span></span>' + ctl;
+      if (tgt !== o && /^(sensor|binary_sensor)$/.test(o.domain)) ctl = '<span class="ctl"><span class="cbtn" data-ha="' + esc(o.id) + '" data-act="refresh" title="Refresh now"><i data-fx="↻">🔄</i></span></span>' + ctl;
     }
     const tapId = tgt && !HA.held(tgt, s) && HA.TAP[tgt.domain] ? tgt.id : (taps && !HA.held(o, s) && HA.TAP[o.domain] ? o.id : null);
     el.innerHTML = '<div class="bv' + (tone ? " " + tone : "") + '">' + (s.icon !== false ? '<div class="ic">' + HA.icon(o) + '</div>' : "") + '<div data-keep class="v' + (v.length > 9 ? " long" : "") + '">' + esc(v) + '</div>' +
