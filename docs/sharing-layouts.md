@@ -28,6 +28,15 @@ A `.countertop` file is JSON:
 
 Boxes sit on the 48 × 32 grid. A box with more than one tile has `every`, the seconds each tile shows before the next takes its turn. A share code is the same JSON, base64url-encoded, after `CT1.`.
 
+A box can also be a **context box**, which stays on one tile and changes only when something matters. All of these are optional, and a file without them opens exactly as before:
+
+- `mode`: `"ctx"` for a context box; left out, the tiles take turns.
+- `primary`: the tile the box rests on, as its position in `tiles` (0 is the first). `null` means *None*: the box is empty at rest. Left out, the first tile.
+- `rest`: positions of tiles flagged *only show when active or scheduled*. Such a tile is skipped in the turns and at rest, but a takeover, an open time window or a pick by hand still shows it. Works in boxes that take turns too.
+- `ev`: the box's real turn length in seconds. A context box is written with `every: 600` so that an older Countertop, which doesn't know context boxes, turns slowly; `ev` carries the real value and is read back, so sharing a box never changes the interval you set.
+
+Tiles are named by position so the settings follow the new tiles when a layout is put on a screen, copied or duplicated; a position that is out of range is ignored.
+
 ## What is left out
 
 When a layout is shared, these never go in the file:

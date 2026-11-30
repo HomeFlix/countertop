@@ -1,0 +1,1 @@
+- **Context boxes (engine).** A box of stacked tiles can now stay on one tile and change only when something matters, with a resting tile or none, and a tile can be flagged to show only when it has something to say. The settings are saved and shared in layouts; the editor for them comes next.

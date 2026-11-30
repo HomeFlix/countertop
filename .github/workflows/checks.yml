@@ -68,6 +68,7 @@ jobs:
           node tests/radar-motion-check.js
           node tests/stack-selector-check.js
           node tests/icons-map-check.js
+          node tests/stack-context-check.js
 
   pages:
     name: Browser checks (${{ matrix.label }})
@@ -105,6 +106,7 @@ jobs:
               node tests/icons-check.js
               node tests/radar-forecast-check.js
               node tests/stack-interaction-check.js
+              node tests/stack-context-page-check.js
           - id: stress-matrix
             label: stress matrix and themed tile fit
             checks: |

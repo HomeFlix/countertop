@@ -182,6 +182,9 @@ async function main() {
     await ctl.evaluate(() => { stack = ["root", "effects"]; show(); });
     await ctl.locator('[data-fxa="new"]').click();
     await ctl.locator('input[data-fxd="name"]').fill("Autumn Leaves");
+    // the preview is an animation: wait until it has drawn something, so "before" is a real frame and not an empty canvas
+    const isBlank = () => ctl.evaluate(() => { const c = document.querySelector(".fxc.big canvas"), b = document.createElement("canvas"); b.width = c.width; b.height = c.height; return c.toDataURL() === b.toDataURL(); });
+    await until(async () => !(await isBlank()), "effect preview has drawn a frame", 10000);
     const canvasBefore = await ctl.evaluate(() => document.querySelector(".fxc.big canvas").toDataURL());
     const emoInp = ctl.locator('input[data-fxd="glyphs"]');
     await emoInp.fill("🍂 🎃");
@@ -191,8 +194,10 @@ async function main() {
       draftGlyphs: FXDRAFT && FXDRAFT.glyphs,
       libDesc: FXDRAFT && FXLIB.BY[FXDRAFT.id] && FXLIB.BY[FXDRAFT.id].desc,
       shown: document.querySelector('input[data-fxd="glyphs"]').previousElementSibling.querySelector("b").textContent,
-      canvasAfter: document.querySelector(".fxc.big canvas").toDataURL(),
     }));
+    // the redraw follows on the next animation frame
+    await until(() => ctl.evaluate(before => document.querySelector(".fxc.big canvas").toDataURL() !== before, canvasBefore), "effect preview redraws when the emoji changes", 5000);
+    fxCheck.canvasAfter = await ctl.evaluate(() => document.querySelector(".fxc.big canvas").toDataURL());
     assert.deepEqual(fxCheck.draftGlyphs, ["🍂", "🎃"]);
     assert.match(fxCheck.libDesc, /🍂 🎃/, "effect preview library didn't receive new emoji");
     assert.equal(fxCheck.shown, "🍂 🎃");
