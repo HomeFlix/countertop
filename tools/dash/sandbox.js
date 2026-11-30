@@ -545,7 +545,7 @@ function sbxControlSay(rec, text, ms){
 }
 async function sbxControlSend(rec, id, confirm){
   if (rec.busy) return;
-  rec.busy = true;
+  rec.busy = true; uixAct(rec.m.id, 1);
   try{
     const r = await fetch("/tile-act/" + encodeURIComponent(rec.m.id), {method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action:"tile.control", args:confirm ? {control:id, confirm} : {control:id}})});
@@ -555,7 +555,7 @@ async function sbxControlSend(rec, id, confirm){
     sbxControlSay(rec, "");
     if (rec.m._dv) rec.m._dv.at = 0;           // show the new state soon
   }catch(e){ sbxControlSay(rec, tr("Didn't work: {why}", {why:String(e.message || e).slice(0, 120)}), 6000); }
-  finally{ rec.busy = false; }
+  finally{ rec.busy = false; uixAct(rec.m.id, -1); }
 }
 function sbxControlTap(rec, e){
   const b = e.target.closest("[data-sbxc]");

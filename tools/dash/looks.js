@@ -119,6 +119,7 @@ function themePhotos(){
 }
 function themeTick(){       // a different theme's time has come: start fresh with it
   if (FORCE_THEME || SOLO || EDIT.on) return;
+  if (pageHold()) return;          // someone is typing, pressing, or answering a question: the next minute's check tries again
   const t = activeTheme();
   if ((t && t.id) !== (THEME && THEME.id)) location.reload();
 }
@@ -161,4 +162,5 @@ function lookSetup(){
     lookApply(document.body);
   }
 }
-
+// the screen's shell also waits while someone is using the page (a field, a touch, a question waiting for its answer)
+{ const editing = window.shellBusy; window.shellBusy = () => !!(editing && editing()) || !!pageHold(); }
