@@ -28,7 +28,7 @@ SCHEMA = {
         "h24": {"type": "bool", "label": "24-hour time", "default": False},
         "dateFmt": {"type": "choice", "label": "Date format", "choices": ["Wednesday, November 18", "Wed, Nov 18", "18 November", "11/18"], "default": "Wednesday, November 18"},
         "weekStart": {"type": "choice", "label": "Weeks start on", "choices": ["Sunday", "Monday"], "default": "Sunday"},
-        "emoji": {"type": "choice", "label": "Icons", "choices": ["Emoji", "Simple symbols", "No emoji"], "default": "Emoji"},
+        "emoji": {"type": "choice", "label": "Icons (Follow theme: the style the theme recommends)", "choices": ["Follow theme", "Emoji", "Simple symbols", "Line", "Accent line", "Selective color", "No emoji"], "default": "Follow theme"},
         "swap": {"type": "list", "label": "Swap emoji, one per line as old = new (leave new empty to remove it), e.g. ⚽ = 🥅", "default": []},
         "gear": {"type": "bool", "label": "Show a ⚙ settings button on the screen", "default": True},
         "updates": {"type": "bool", "label": "Check GitHub for new versions", "default": True},
@@ -57,6 +57,7 @@ SCHEMA = {
         "bgColor": {"type": "color", "label": "Background color", "default": "#0a0c0f"},
         "dim": {"type": "int", "label": "Dim the screen (%)", "default": 0, "min": 0, "max": 80},
         "fx": {"type": "choice", "label": "Effects", "choices": ["On", "Off"], "default": "On"},
+        "icons": {"type": "choice", "label": "Icons this theme recommends (a choice in Settings → Icons other than Follow theme wins)", "choices": ["Emoji", "Simple symbols", "Line", "Accent line", "Selective color", "No emoji"], "default": "Emoji"},
         "fontBody": {"type": "choice", "label": "Text font", "choices": ["System", "Nunito", "Outfit", "Space Grotesk", "Fraunces"], "default": "System"},
         "fontDisplay": {"type": "choice", "label": "Big numbers font (Default: each tile's own)", "choices": ["Default", "System", "Outfit", "Bebas Neue", "DM Serif Display", "Fraunces", "JetBrains Mono", "Nunito", "Space Grotesk"], "default": "Default"},
         "surface": {"type": "choice", "label": "Tile edges", "choices": ["Classic", "Flat", "Soft", "Outline", "Glass"], "default": "Classic"},
@@ -140,7 +141,7 @@ def dashboard_screen(saved=None):
 # ---------- keeping settings safe ----------
 # dashboard.json carries a "schema" number. Each upgrade below runs once, in order, for files saved
 # before it existed; add a step (and bump CONFIG_SCHEMA) whenever the stored shape changes.
-CONFIG_SCHEMA = 5
+CONFIG_SCHEMA = 6
 BACKUP_DIR = WORK / "backups"
 BACKUP_KEEP = 12              # rolling copies of dashboard.json, newest kept
 BACKUP_EVERY = 15 * 60        # at most one routine copy per 15 minutes (Controls saves on every change)
@@ -230,8 +231,9 @@ def config_load():
     have = saved.get("schema") if isinstance(saved.get("schema"), int) else 0
     if have < CONFIG_SCHEMA:
         changed = False
+        fresh = not smods and have == 0          # a new install has nothing to keep: steps in SKIP_FOR_NEW_INSTALLS leave it on the new defaults
         for n, step in CONFIG_UPGRADES:
-            if have < n:
+            if have < n and not (fresh and n in SKIP_FOR_NEW_INSTALLS):
                 smods, did = step(smods)
                 changed = changed or did
         if can_save and not (CONFIG_PROBLEM.get("upgrade_unsaved") and not changed):
@@ -490,7 +492,7 @@ def setting(mid, key):
 
 
 # names used only inside functions: imported last, so these modules can use each other
-from server.upgrades import CONFIG_UPGRADES  # noqa: E402
+from server.upgrades import CONFIG_UPGRADES, SKIP_FOR_NEW_INSTALLS  # noqa: E402
 
 
 # names used only inside functions: imported last

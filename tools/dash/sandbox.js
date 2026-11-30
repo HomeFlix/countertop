@@ -242,7 +242,8 @@ function sbxTheme(el){
   // the old names (fg, dim, accent, line, font) stay; the rest are the semantic tokens from docs/theming.md
   return {fg:v("--fg"), dim:v("--dim"), accent:v("--accent"), line:v("--line"), font,
     text:v("--text"), textDim:v("--text-dim"), faint:v("--text-faint"), surface:v("--surface"), surfaceLine:v("--surface-line"),
-    ok:v("--ok"), info:v("--info"), warn:v("--warn"), bad:v("--bad"), radius:v("--radius"), fontDisplay:v("--font-display") || font};
+    ok:v("--ok"), info:v("--info"), warn:v("--warn"), bad:v("--bad"), radius:v("--radius"), fontDisplay:v("--font-display") || font,
+    icons:ICONLIB.mode(THEMEV.emoji)};          // the icon style in use: emoji | symbols | line | accent | color | none (tools/shared/icons.js)
 }
 /* Theme fonts. A frame can't load a font by address (its policy says font-src 'none', and stays that way). Instead this page
    sends the bytes of the bundled fonts the theme names, as plain data in a message; the frame turns them into a FontFace.

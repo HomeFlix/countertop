@@ -290,8 +290,8 @@ function effectsScreen(){
   h += sec("", row({t:"Effects", post: sw(c.on, 'data-on="effects"')}) +
     row({t:"Rain, snow and falling things in front of the tiles", sub:"Off puts them behind the tiles, where they show only between and through see-through tiles.", post: sw(c.settings.front !== false, 'data-m="effects" data-k="front" data-t="bool"')}));
   h += '<div class="sec"><div class="saverow"><button data-lact="fxall" data-id="off">Turn all off</button><button data-lact="fxall" data-id="on">Turn all on</button></div><div class="foot">Turn everything off, then turn on only the ones you want.</div></div>';
-  const noEmo = (mods.general.settings.emoji || "Emoji") !== "Emoji";
-  if (noEmo) h += '<div class="sec"><div class="foot">Emoji are off (Settings → Icons and emoji), so only the weather effects run. The others keep their settings for when emoji come back.</div></div>';
+  const noEmo = ICONLIB.resolve(mods.general.settings.emoji, lookVals(curLook()).icons) !== "Emoji";
+  if (noEmo) h += '<div class="sec"><div class="foot">Color emoji are off (Settings → Icons and emoji), so only the weather effects run. The others keep their settings for when emoji come back.</div></div>';
   if (lookVals(curLook()).fx === "Off") h += '<div class="sec"><div class="foot">The theme showing now, ' + esc(lookName(curLook())) + ', pauses every effect. Turn that off in Themes → ' + esc(lookName(curLook())) + ' → Customize → More.</div></div>';
   const card = d => { const f = fxC(d.id), now = !d.wx && !d.party && FXLIB.timeOk(f, new Date());
     return '<div class="fxc' + (f.on ? "" : " off") + '" data-go="fx:' + d.id + '" data-ctx="fx:' + esc(d.id) + '"><canvas data-fx="' + d.id + '"></canvas>' +

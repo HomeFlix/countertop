@@ -22,6 +22,24 @@ Meaningful colors do not follow the theme: green for savings and prices, red for
 
 Two optional theme colors, both empty (derived) by default so every existing theme looks the same. `track` is the empty part of a bar, ring or arc; derived from the text color (or black/white) at a strength that gives 3:1 on a solid tile. `scrim` is the layer under text on pictures; derived black, which must give 4.5:1 with white text. The resolver returns both (`THEMELIB.resolve`), the dashboard sets `--track` and `--scrim`, and the editor warns when a chosen color misses its ratio. Built-in tiles do not use them yet.
 
+## Icons
+
+Settings → **Icons** chooses how the dashboard draws the pictures in its text: **Follow theme**, **Color emoji**, **Simple symbols**, **Line icons**, **Accent line icons**, **Selective color** (line icons, with colored weather, sun and moon) or **Words only**. Follow theme is the default for a new install. A theme recommends an icon style with its `icons` value (`Emoji`, `Simple symbols`, `Line`, `Accent line`, `Selective color` or `No emoji`; the built-in Newspaper and Minimal recommend `Line`, Japandi `Accent line`, every other theme `Emoji`). Precedence: **a saved choice other than Follow theme always wins**; Follow theme, or nothing saved, takes the active theme's recommendation; no recommendation is color emoji. `ICONLIB.resolve(saved, themeIcons)` in `tools/shared/icons.js` does exactly this, and the dashboard (`themeValues`) and Controls both use it.
+
+Settings schema 6 added this. Before it, "Emoji" was the default and a saved file could not tell a choice from an untouched default, so the upgrade step (`_upgrade_icons`, with a copy of the old file in `work/backups` first) writes every existing install's current choice down as explicit. Only a new install starts on Follow theme.
+
+The icons are [Lucide](https://lucide.dev) (ISC license, `docs/third-party/lucide-LICENSE.txt`): 61 line icons stored as path data in `tools/shared/icons.js`, drawn as inline SVG in text and with `Path2D` on the Next hours chart canvas, so there is no font or network request. In line modes a text node's emoji become `<span class="icn">` icons (`lookApply` in `tools/dash/looks.js`), sized to the text (`1em`) and colored by the text, `--accent` or the weather colors (`--ic-sun`, `--ic-moon` and the others: darker on light themes so a thin stroke keeps 3:1, checked by `tests/icons-map-check.js`).
+
+Every emoji has a **role** in the `MAP` in `tools/shared/icons.js`:
+
+- **Functional**: a button or control (play, pause, skip, refresh, lock, unlock). It never depends on the preference: it is drawn as an icon in every line mode, and Words only and Simple symbols keep its plain-text stand-in (`data-fx`).
+- **Informational**: weather, sun, moon, devices, planes, the space station. Follows the preference.
+- **Decorative**: a cake by a birthday, sparkles, confetti. Follows the preference and goes in Words only.
+
+Emoji with no icon (holiday and food emoji, flags) are in `DROP`: the line modes leave them out, as Words only does, so a screen never mixes line icons with color emoji. `tests/icons-map-check.js` fails when a tile uses an emoji that is in neither list, so a new tile's emoji has to be classified. Swapped emoji (Settings → Icons → Swap emoji) are applied before the icons are drawn and only shown for color emoji. The emoji effects (falling leaves and so on) rest in every mode but Color emoji, as they did with Simple symbols and Words only.
+
+Community tiles can match the style: the theme they receive has an `icons` value (`emoji`, `symbols`, `line`, `accent`, `color` or `none`), which the frame also sets as `data-icons` on its root element. It is additive and carries nothing else.
+
 ## Theme options
 
 A theme carries these settings besides its colors (all in `THEMELIB.BASE`; `THEMELIB.tokens(values)` turns them into the tokens above, and the dashboard and the Controls previews both use it):

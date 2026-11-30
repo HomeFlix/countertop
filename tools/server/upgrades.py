@@ -263,7 +263,28 @@ def _upgrade_daily_lists(m):
     return m, True
 
 
-CONFIG_UPGRADES = [(1, _upgrade_v3), (2, _upgrade_looks), (3, _upgrade_lan), (4, _upgrade_studio), (5, _upgrade_daily_lists)]
+# Role-aware icons (schema 6): Settings → Icons gained "Follow theme" (the theme recommends an icon style) and became its default.
+# A saved settings file can't tell a chosen "Emoji" from the old untouched default, so every existing install gets its current choice
+# written down as explicit: it keeps exactly the icons it has, whatever theme it uses later. A new install has no settings yet and
+# is left alone, so it follows the theme.
+def _upgrade_icons(m):
+    if not m:
+        return m, False
+    g = m.get("general")
+    if not isinstance(g, dict):
+        g = m["general"] = {"on": True, "settings": {}}
+    s = g.get("settings")
+    if not isinstance(s, dict):
+        s = g["settings"] = {}
+    if s.get("emoji") in ICON_CHOICES:
+        return m, False
+    s["emoji"] = "Emoji"
+    return m, True
+
+
+ICON_CHOICES = ("Follow theme", "Emoji", "Simple symbols", "No emoji", "Line", "Accent line", "Selective color")
+SKIP_FOR_NEW_INSTALLS = (6,)         # steps that only exist to keep what an existing install already had
+CONFIG_UPGRADES = [(1, _upgrade_v3), (2, _upgrade_looks), (3, _upgrade_lan), (4, _upgrade_studio), (5, _upgrade_daily_lists), (6, _upgrade_icons)]
 
 
 # names used only inside functions: imported last, so these modules can use each other

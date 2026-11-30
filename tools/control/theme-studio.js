@@ -11,7 +11,7 @@ const THEMESTUDIO = (function(){
   // what a theme from the Studio may set. Anything that points at this Countertop (wallpaper, album, photo timing) or at effects is left to the editor.
   const CHOICES = {mode:["Dark", "Light"], tiles:["Solid", "See-through", "Clear"], bg:["Sky", "Color", "Gradient", "Texture"], fx:["On", "Off"],
     fontBody:TL.BODY_FONTS, fontDisplay:TL.DISPLAY_FONTS, surface:Object.keys(TL.SURFACES), shape:Object.keys(TL.SHAPES), density:Object.keys(TL.DENSITY),
-    gradient:Object.keys(TL.GRADIENTS), texture:Object.keys(TL.TEXTURES)};
+    gradient:Object.keys(TL.GRADIENTS), texture:Object.keys(TL.TEXTURES), icons:ICONLIB.KINDS};
   const COLORS = {accent:false, bgColor:false, textColor:true, bigColor:true, track:true, scrim:true, tint:true};        // true: may be empty (automatic / none)
   const INTS = {opacity:[10, 100], textScale:[80, 140], dim:[0, 80], tintAmt:[0, 60]};
   const BOOLS = ["holiday", "themeWins", "titles"];
@@ -102,6 +102,7 @@ const THEMESTUDIO = (function(){
       '- "bgColor" is used when "bg" is "Color" (and under a "Texture"); "gradient" when "bg" is "Gradient"; "texture" when "bg" is "Texture"; "Sky" is a sky that follows the sun.',
       '- "tiles": "See-through" and "Clear" let the background show; "opacity" is how solid See-through tiles are.',
       '- "textColor" and "bigColor" are usually "" (automatic). "track" (the empty part of bars and rings) and "scrim" (the dark layer under text on pictures) are usually "" (derived). "themeWins": true makes the theme\'s colors win over colors a tile sets itself.',
+      '- "icons" is the icon style the theme recommends: "Emoji" (color emoji, the usual), "Simple symbols", "Line" (line icons in the text color), "Accent line", "Selective color" (line icons with colored weather, sun and moon) or "No emoji" (words only). A person\'s own choice in Settings still wins.',
       "- Leave out any field you don't need to change; it keeps the value below.");
     if (current && typeof current === "object") L.push("", "My current theme, to start from:", JSON.stringify(current));
     return L.join("\n");

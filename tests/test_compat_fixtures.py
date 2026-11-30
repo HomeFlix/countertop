@@ -83,6 +83,17 @@ class SettingsFixture(unittest.TestCase):
         self.assertEqual(mods["look"]["settings"]["rules"][0]["look"], "calm-evening")
         self.assertEqual(mods["look"]["settings"]["accent"], "#7cb7ff")
 
+    def test_v083_icon_choice_is_written_down_so_it_keeps_its_look(self):
+        # schema 6: Icons gained "Follow theme" and made it the default. An install that never chose has to keep its color emoji,
+        # whatever theme it picks later, so the upgrade stamps "Emoji" as explicit and keeps a copy of the old file first.
+        self.assertNotIn("emoji", json.loads(fixture("dashboard.json"))["modules"]["general"]["settings"])
+        mods = load_settings_fixture()["modules"]
+        self.assertEqual(mods["general"]["settings"]["emoji"], "Emoji")
+        stored = json.loads(ct.CONFIG_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(stored["modules"]["general"]["settings"]["emoji"], "Emoji")
+        self.assertTrue(list(ct.BACKUP_DIR.glob("dashboard-*.json")), "the old file is copied to work/backups first")
+        self.assertEqual(json.loads(sorted(ct.BACKUP_DIR.glob("dashboard-*.json"))[0].read_text(encoding="utf-8"))["schema"], 5)
+
     def test_loading_twice_changes_nothing(self):
         first = load_settings_fixture()
         again = ct.config_load()

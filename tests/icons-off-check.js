@@ -8,7 +8,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, startFakeHA, runSuite } = require("./pw-helper");
 
-const MODES = ["Emoji", "No emoji", "Simple symbols"];
+const MODES = ["Emoji", "No emoji", "Simple symbols", "Line"];
 const hasInk = el => !!(el.textContent || "").replace(/[\s︎️]/g, "") || !!el.querySelector("svg,img,canvas");
 const blanks = () => [
   ...[...document.querySelectorAll("[data-type=ha] .cbtn,[data-type=hasensor] .cbtn")].map(e => ["button " + (e.dataset.act || "?"), e]),

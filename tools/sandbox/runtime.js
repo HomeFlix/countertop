@@ -325,10 +325,12 @@
   }
   var THEME_VARS = { fg: "fg", dim: "dim", accent: "accent", line: "line", font: "font", text: "text", textDim: "text-dim", faint: "text-faint",
     surface: "surface", surfaceLine: "surface-line", ok: "ok", info: "info", warn: "warn", bad: "bad", radius: "radius", fontDisplay: "font-display" };
+  var ICON_MODES = ["emoji", "symbols", "line", "accent", "color", "none"];
   function theme(t) {
     if (!t) return;
     var st = D.documentElement.style;
     Object.keys(THEME_VARS).forEach(function (k) { if (typeof t[k] === "string" && t[k].length < 400) st.setProperty("--" + THEME_VARS[k], t[k]); });
+    if (ICON_MODES.indexOf(t.icons) >= 0) D.documentElement.setAttribute("data-icons", t.icons);      // the icon style in use; a tile can match it (docs/tile-api.md)
   }
   // Bundled theme fonts arrive as bytes from the dashboard (this frame's policy still has font-src 'none'): only these names, only a small file
   var FONT_OK = { "Bebas Neue": 1, "DM Serif Display": 1, "Fraunces": 1, "JetBrains Mono": 1, "Nunito": 1, "Outfit": 1, "Space Grotesk": 1 }, FONTS = {};

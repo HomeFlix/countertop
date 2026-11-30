@@ -1,5 +1,5 @@
 /* ---------- look & feel: emoji or plain text, swapped emoji, 24-hour time ---------- */
-const LOOK = {plain:false, mode:"emoji", swaps:[], h24:false, ready:false};
+const LOOK = {plain:false, gfx:false, mode:"emoji", swaps:[], h24:false, ready:false};      // mode: emoji | symbols | line | accent | color | none (tools/shared/icons.js); plain: anything but emoji; gfx: line icons
 const EMO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|⃣|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Extended_Pictographic}|\p{Emoji_Component}))*️?/gu;
 // "Simple symbols": the emoji that carry information (weather, sun, moon) become one-color text symbols; the rest go
 const SYM = {"☀":"☀︎", "🌤":"☀︎", "⛅":"☁︎", "🌥":"☁︎", "☁":"☁︎", "🌦":"☂︎", "🌧":"☂︎", "☔":"☂︎", "☂":"☂︎", "⛈":"ϟ", "🌩":"ϟ", "⚡":"ϟ",
@@ -11,7 +11,7 @@ function lookText(s){
   if (!s || !LOOK.ready) return s;
   let t = s;
   for (const [a, b] of LOOK.swaps) if (a && t.includes(a)) t = t.split(a).join(b);
-  if (LOOK.plain){
+  if (LOOK.plain && !LOOK.gfx){      // line icons are drawn by lookApply / the canvas wrapper from the emoji left in the text
     const sym = LOOK.mode === "symbols", u = t.replace(EMOX, m => { const k = m.replace(/[\uFE0E\uFE0F]/g, ""); return (sym ? SYM[k] : WORDS[k] && tr(WORDS[k])) || ""; });
     if (u !== t) t = u.replace(/ {2,}/g, " ").replace(/^ (?=\S)/, "");
   }
@@ -21,17 +21,48 @@ function lookText(s){
    In Simple symbols and No emoji it becomes that plain text (empty: nothing, when a label already says it); it is never stripped
    to a blank button. Decorative emoji are untouched by this: they still go. */
 function lookFx(el){
+  if (LOOK.gfx){      // line modes: the control or marker is drawn as an icon (its own glyph, else the plain stand-in)
+    if (!el.querySelector(".icn") && el.textContent) el._fx0 = el.textContent;
+    const g = ICONLIB.html(el._fx0 || "");
+    if (g){ if (el._fxi !== el._fx0 || !el.querySelector(".icn")){ el._fxi = el._fx0; el.innerHTML = g; } }
+    else if (!el.querySelector(".icn") && el.textContent !== el.getAttribute("data-fx")) el.textContent = el.getAttribute("data-fx");
+    return;
+  }
   if (el._fx0 === undefined) el._fx0 = el.textContent;
   const v = LOOK.plain ? el.getAttribute("data-fx") : el._fx0;
   if (el.textContent !== v) el.textContent = v;
 }
+/* Line modes: the emoji in a piece of text become inline icons. Emoji with no icon are left out, as in Words only. */
+function lookIcons(n, text){
+  if (!n.parentNode) return false;
+  EMOX.lastIndex = 0;
+  if (!EMOX.test(text)) return false;
+  EMOX.lastIndex = 0;
+  const f = document.createDocumentFragment(); let last = 0, m, changed = false;
+  const put = t => { if (t) f.appendChild(document.createTextNode(t)); };
+  while ((m = EMOX.exec(text))){
+    put(text.slice(last, m.index)); last = m.index + m[0].length;
+    const h = ICONLIB.html(m[0]), k = ICONLIB.key(m[0]);
+    if (h){ const t = document.createElement("template"); t.innerHTML = h; f.appendChild(t.content.firstChild); changed = true; }
+    else if (!/\p{Emoji_Presentation}|\p{Regional_Indicator}/u.test(k) && !m[0].includes("\uFE0F")) put(m[0]);      // ©, ↔ and other plain characters stay
+    else { changed = true; if (text[last] === " " && (!m.index || text[m.index - 1] === " ")) last++; }       // an emoji with no icon goes; "a 🦃 b" leaves one space
+  }
+  if (!changed) return false;          // only plain characters: leave the node alone (replacing it would run this again forever)
+  put(text.slice(last));
+  if (!f.childNodes.length) f.appendChild(document.createTextNode(""));
+  n.parentNode.replaceChild(f, n);
+  return true;
+}
 function lookApply(root){
   if (!LOOK.ready || (!LOOK.plain && !LOOK.swaps.length)) return;
   if (LOOK.plain && root.querySelectorAll){ root.querySelectorAll("[data-fx]").forEach(lookFx); const own = root.closest && root.closest("[data-fx]"); if (own) lookFx(own); }
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()){
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) L.push(n);       // a list first: an icon replaces its text node
+  for (const n of L){
     if (n.parentNode && n.parentNode.closest && n.parentNode.closest("#edl,script,style,[data-fx]")) continue;
-    const v = lookText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
+    const v = lookText(n.nodeValue);
+    if (LOOK.gfx && lookIcons(n, v)) continue;
+    if (v !== n.nodeValue) n.nodeValue = v;
   }
 }
 /* ---------- looks: the everyday look, other looks, and schedule rules that switch to them; the last matching rule wins ---------- */
@@ -71,6 +102,7 @@ function themeValues(){
   THEME = activeTheme();
   const v = Object.assign(base, THEME ? THEME.values || {} : {}), g = S("general");
   PREFS.forEach(k => { if (g[k] !== undefined) v[k] = g[k]; });
+  v.emoji = ICONLIB.resolve(g.emoji, v.icons);          // Follow theme (or nothing saved) takes the theme's recommendation; a saved choice always wins
   return v;
 }
 function themeApply(){
@@ -131,11 +163,48 @@ function fmtLongDate(d){
   if (f === "11/18") return (d.getMonth() + 1) + "/" + d.getDate();
   return d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"});
 }
+/* Line modes on a canvas (the Next hours chart): the emoji in a label are drawn as the same icons, with Path2D, in the text's color
+   (the accent in Accent line, the weather colors in Selective color). Text and icons are laid out left to right around x. */
+function lookCanvasIcons(c, fill, text, x, y, mw){
+  const parts = []; let last = 0, m, any = false, cut = false;
+  EMOX.lastIndex = 0;
+  while ((m = EMOX.exec(text))){
+    const k = ICONLIB.find(m[0]);
+    if (!k && !/\p{Emoji_Presentation}|\p{Regional_Indicator}/u.test(ICONLIB.key(m[0])) && !m[0].includes("\uFE0F")) continue;
+    if (m.index > last) parts.push({t:text.slice(last, m.index)});
+    if (k){ parts.push({k}); any = true; } else cut = true;
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({t:text.slice(last)});
+  if (!any){ const t = parts.map(p => p.t || "").join(""); return fill.call(c, cut ? t.replace(/ {2,}/g, " ").replace(/^ (?=\S)/, "") : text, x, y, mw); }
+  const px = parseFloat((/(\d+(?:\.\d+)?)px/.exec(c.font) || [])[1]) || 16, al = c.textAlign, base = c.textBaseline, ink = c.fillStyle;
+  // the Stage, Team and Photos tiles stay dark on a light theme, so their icons take the dark-tile colors
+  const light = document.documentElement.classList.contains("light") && !(c.canvas && c.canvas.closest && c.canvas.closest(".m-stage,.m-team,.m-photos"));
+  const gap = px * .12, wid = p => p.k ? px : c.measureText(p.t).width;
+  const total = parts.reduce((a, p, i) => a + wid(p) + (i && (p.k || parts[i - 1].k) ? gap : 0), 0);
+  let sx = al === "center" ? x - total / 2 : al === "right" || al === "end" ? x - total : x;
+  const top = base === "middle" ? y - px / 2 : base === "top" || base === "hanging" ? y : base === "bottom" ? y - px : y - px * .84;
+  c.save(); c.textAlign = "left";
+  parts.forEach((p, i) => {
+    if (i && (p.k || parts[i - 1].k)) sx += gap;
+    if (p.k){
+      const col = LOOK.mode === "accent" ? (THEMEV.accent || "#7cb7ff") : LOOK.mode === "color" ? ICONLIB.color(p.k, light) || ink : ink;
+      c.save(); c.translate(sx, top); c.scale(px / 24, px / 24); c.lineWidth = ICONLIB.stroke; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = col;
+      ICONLIB.PATHS[p.k[0]].forEach(d => c.stroke(new Path2D(d)));
+      c.restore();
+    } else fill.call(c, p.t, sx, y);
+    sx += wid(p);
+  });
+  c.restore();
+}
 function lookSetup(){
   themeApply();
   const s = THEMEV;
-  LOOK.mode = s.emoji === "No emoji" ? "none" : s.emoji === "Simple symbols" ? "symbols" : "emoji";
+  LOOK.mode = ICONLIB.mode(s.emoji);
   LOOK.plain = LOOK.mode !== "emoji";
+  LOOK.gfx = !!ICONLIB.GFX[LOOK.mode];
+  document.documentElement.classList.toggle("icn-accent", LOOK.mode === "accent");
+  document.documentElement.classList.toggle("icn-color", LOOK.mode === "color");
   LOOK.swaps = (s.swap || []).map(x => String(x).split("=")).filter(p => p.length === 2).map(p => [p[0].trim(), p[1].trim()]).filter(p => p[0]);
   LOOK.h24 = !!s.h24;
   LOOK.ready = true;
@@ -152,7 +221,8 @@ function lookSetup(){
     const f = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(txt, x, y, mw){
       const id = this.canvas && this.canvas.id;
-      return f.call(this, id === "fx" || id === "fun2" ? txt : lookText(String(txt)), x, y, mw);
+      if (id === "fx" || id === "fun2") return f.call(this, txt, x, y, mw);
+      return LOOK.gfx ? lookCanvasIcons(this, f, lookText(String(txt)), x, y, mw) : f.call(this, lookText(String(txt)), x, y, mw);
     };
     let busy = false;
     new MutationObserver(ms => {

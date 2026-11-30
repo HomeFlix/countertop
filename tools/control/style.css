@@ -49,6 +49,11 @@
   .emopt input{width:20px;height:20px;accent-color:var(--accent,#5aa9ff);flex:none}
   .emopt .t{display:flex;flex-direction:column;gap:3px}
   .emopt .ex{font-size:14px;color:var(--dim)}
+  .icn{display:inline-block;width:1em;height:1em;vertical-align:-.14em;line-height:1;flex:none}
+  .icn svg{display:block;width:1em;height:1em;overflow:visible}
+  .sample.icpic{display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--inset,rgba(255,255,255,.06))} .icpic .icp{display:flex;gap:10px;align-items:center}
+  .icp.ic-a .icn{color:var(--accent,#7cb7ff)}
+  .icp.ic-c .icn-sun{color:#ffc857}.icp.ic-c .icn-moon{color:#c6b6ff}.icp.ic-c .icn-rain{color:#6cb6ff}.icp.ic-c .icn-sunrise{color:#ffab5c}
   .emgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;background:var(--group);border-radius:12px;padding:10px}
   .lnk{color:var(--accent);font-size:15px;flex:none}
   .emp{font-size:28px;line-height:1;height:48px;border-radius:10px;background:none}
