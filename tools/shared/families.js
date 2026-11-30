@@ -19,7 +19,7 @@
 const FAMILYLIB = (function(){
   const FAMILIES = ["Standard", "Editorial", "Instrument"], FOLLOW = "Follow theme";
   // The theme editor's "Tile styles" row stays hidden while no built-in tile offers Follow theme (it would change nothing). The first tile that does flips this.
-  const SHOWN = false;
+  const SHOWN = true;
   const NOTES = {Standard:"Countertop as it has always looked", Editorial:"Quiet and typographic: tables, rules, headlines", Instrument:"Gauges, range bars, rings and timelines"};
   const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   // a theme's tileStyle, or Standard for anything missing or unknown (an older theme, a newer app's value)

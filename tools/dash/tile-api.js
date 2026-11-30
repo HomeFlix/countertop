@@ -147,6 +147,10 @@ const tileQuiet = () => EDIT.on || PREVIEW || !!SOLO || STILL || !!TRIAL_ID || !
 const TILE_API = {
   api:0,
   get store(){ return tileStore(this); },
+  // the look this tile draws now (its saved style, or what Follow theme means under the theme's family): "Number", "Ring"...
+  get styleName(){ return styleOf(this); },
+  // the shared drawing pieces (rings, gauges, range bars...) in tools/shared/draw.js
+  get draw(){ return DRAWLIB; },
   // a web address: an https:// one is read by the server (GET /tile-fetch), and only on the sites the tile lists in `hosts`
   fetch(url, maxAge){
     url = String(url);

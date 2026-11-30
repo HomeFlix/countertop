@@ -8,6 +8,7 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const TILES = ["stocks", "agenda", "countdown", "note"];
+const DRAWLIB = (() => { const c = vm.createContext({}); vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "tools", "shared", "draw.js"), "utf8") + ";this.D = DRAWLIB;", c); return c.D; })();
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function load(type) {
@@ -29,6 +30,7 @@ function tileThis({ def, s }, over) {
     s: Object.assign(s, over.settings), name: def.title, esc,
     t: (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars && k in vars ? vars[k] : m),
     fetch: (url, maxAge) => { fetched.push([url, maxAge]); return typeof over.fetched === "function" ? over.fetched(url) : over.fetched === undefined ? null : over.fetched; },
+    styleName: over.style || (def.settings.style && def.settings.style.fam ? def.settings.style.fam.standard : undefined), draw: DRAWLIB,
     fetchError: url => (over.errors || {})[url] || "",
     feed: name => (over.feeds || {})[name] || [],
     sources: kind => (over.sources || {})[kind] || [],
@@ -38,7 +40,7 @@ function tileThis({ def, s }, over) {
   return api;
 }
 const draw = (type, over = {}) => {
-  const t = load(type), me = tileThis(t, over), el = { innerHTML: "" };
+  const t = load(type), me = tileThis(t, over), el = { innerHTML: "", classList: { toggle() {} } };
   me.render(el);
   return { html: el.innerHTML, me };
 };
@@ -86,6 +88,14 @@ r = draw("countdown", { settings: { dates: ["Trip, " + day(10), "Party, " + day(
 assert.match(r.html, /<b>3<\/b><span>days to go/);
 assert.match(r.html, /10 days/);
 assert.equal(draw("countdown", { settings: { dates: [] } }).me.has(), false);
+// the Ring style: a ring that fills within 30 days, the number inside it, the name and the other dates beside it; Number is untouched
+r = draw("countdown", { style: "Ring", settings: { dates: ["Trip, " + day(10), "Party, " + day(3)] } });
+assert.match(r.html, /<svg class="dw ring"[^]*<text[^>]*>3<\/text><\/svg>/);
+assert.match(r.html, /<div class="what">Party<\/div><div class="sub">days to go<\/div>/);
+assert.match(r.html, /10 days/);
+assert.doesNotMatch(r.html, /class="big"/);
+assert.match(draw("countdown", { style: "Ring", settings: { dates: ["Far, " + day(200)] } }).html, /<text[^>]*>200<\/text>/);
+assert.match(draw("countdown", { style: "Ring", settings: { dates: ["Now, " + day(0)] } }).html, /Today!/);
 
 // Note: lines of text, safely
 r = draw("note", { settings: { text: ["Wi-Fi: <home>", "pass"], big: 60, align: "Left", title: true } });
