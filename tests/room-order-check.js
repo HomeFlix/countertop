@@ -26,20 +26,35 @@ async function main() {
       const el = document.querySelector(".slot > .card.m-world"), sl = el.parentNode, bad = [];
       sl.style.cssText += ";position:fixed;left:0;top:0;z-index:9;";
       const wait = () => new Promise(r => setTimeout(r, 300));
-      const state = () => ({ room: el.dataset.room || "", over: el.scrollHeight > el.clientHeight + 1,
+      const state = () => ({ room: el.dataset.room || "", cls: ["wide", "tall", "big"].filter(k => el.classList.contains("ad-" + k)).join(" "), over: el.scrollHeight > el.clientHeight + 1,
         shown: [...el.querySelectorAll(".wc")].filter(x => !x.classList.contains("cut") && getComputedStyle(x).display !== "none").length });
       // box sizes in pixels, each step crossing the "tall" threshold (height / width >= 1.2) one way or the other
-      const steps = [[400, 300], [200, 260], [400, 300], [200, 330], [320, 200], [200, 320], [260, 340], [400, 300]];
+      const steps = [[400, 300], [200, 260], [400, 300], [200, 330], [320, 200], [200, 320], [260, 340], [900, 300], [900, 90], [150, 500], [400, 300]];
       for (const [w, h] of steps) {
         sl.style.width = w + "px"; sl.style.height = h + "px"; await wait();
         const real = state();
         el.removeAttribute("data-room"); roomFor(el); cardFit(el); const settled = state();      // a fit from scratch: what the box should show
         if (real.over && !settled.over) bad.push(w + "x" + h + ": overflows after the resize (" + real.room + ", " + real.shown + " rows) but not in a fresh fit");
+        if (real.cls !== real.room) bad.push(w + "x" + h + ": shape classes '" + real.cls + "' differ from data-room '" + real.room + "'");
         if (real.room !== settled.room || real.shown !== settled.shown) bad.push(w + "x" + h + ": resize fit " + JSON.stringify(real) + " differs from a fresh fit " + JSON.stringify(settled));
       }
       return bad;
     });
     assert.deepEqual(out, [], "fitted against a stale data-room:\n" + out.join("\n"));
+    // the shared drawing pieces render in the real page, in a wide/shallow and a tall/narrow box, with the theme's track color
+    const drawn = await page.evaluate(() => {
+      const bad = [], pieces = { ring: DRAWLIB.ring(.4), arc: DRAWLIB.arc(.4), bar: DRAWLIB.bar({ min: 0, max: 10, from: 2, to: 7, now: 5 }), dots: DRAWLIB.dots(5, { cols: 5, rows: 3 }), lane: DRAWLIB.lane({ from: 0, to: 24, blocks: [[8, 10], [13, 15]], now: 9 }) };
+      for (const [w, h] of [[600, 40], [40, 600], [200, 200]]) for (const k in pieces) {
+        const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:" + w + "px;height:" + h + "px"; box.innerHTML = pieces[k]; document.body.appendChild(box);
+        const sv = box.firstChild, r = sv.getBoundingClientRect(), tr = sv.querySelector("path,line,circle");
+        if (!(r.width > 0 && r.height > 0 && r.width <= w + 1 && r.height <= h + 1)) bad.push(k + " in " + w + "x" + h + " is " + r.width + "x" + r.height);
+        if (!tr || !/--track/.test(tr.getAttribute("stroke") || "")) bad.push(k + " draws its first element without the track color");
+        if (sv.querySelectorAll("*").length > DRAWLIB.BUDGET[k] - 1) bad.push(k + " is over its node budget");
+        box.remove();
+      }
+      return bad;
+    });
+    assert.deepEqual(drawn, [], "drawing pieces:\n" + drawn.join("\n"));
     assert.deepEqual(errors, [], "page errors:\n" + errors.join("\n"));
     console.log("room-order-check: ok");
   });

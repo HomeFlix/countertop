@@ -1,0 +1,1 @@
+- **Groundwork for new tile looks.** Countertop now has shared drawing pieces (rings, gauges, range bars, dot grids and timelines) that use a theme's Track color, and every tile box is marked `ad-wide`, `ad-tall` or `ad-big` before its content is fitted. No tile uses them yet, so nothing looks different.

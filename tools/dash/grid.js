@@ -181,15 +181,13 @@ function cardFit(el){
   growValue(el);
 }
 // what extra space a tile has, for its own CSS: data-room holds "wide" (twice as wide as tall), "tall" and/or "big"
-// (twice its usual area); --room is the area as a multiple of its usual area. A tile with grow:"value" also gets its
+// (twice its usual area), and the classes ad-wide, ad-tall and ad-big say the same; --room is the area as a multiple of its usual area. A tile with grow:"value" also gets its
 // main value (data-keep) enlarged while everything still fits. Blank space is fine where there is nothing more to show.
 function roomFor(el){
   const m = MODULES[el.dataset.mod] || {}, d = m.size || [12, 8], W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-  const r = (W * H) / (innerWidth * innerHeight) / (d[0] * d[1] / (LC * LR)), room = [];
-  if (W / H >= 2) room.push("wide");
-  if (H / W >= 1.2) room.push("tall");
-  if (r >= 2) room.push("big");
+  const r = (W * H) / (innerWidth * innerHeight) / (d[0] * d[1] / (LC * LR)), room = DRAWLIB.shape(W, H, r);
   el.dataset.room = room.join(" ");
+  ["wide", "tall", "big"].forEach(k => el.classList.toggle("ad-" + k, room.includes(k)));      // the same marks as classes, so a style's CSS can use either (docs/tile-api.md)
   el.style.setProperty("--room", r.toFixed(2));
 }
 // a tile with grow:"value" gets its main value enlarged while everything still fits (after the fit, which decides what stays)

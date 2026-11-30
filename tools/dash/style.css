@@ -617,3 +617,6 @@
   body.ed-host #edbar,body.ed-host #edpanel{display:none !important}
   body.ed-host #edfocus{right:0}
   body.ed-grid #edgrid{opacity:.65}
+/* shared drawing pieces (tools/shared/draw.js): the SVG fills the box its tile gives it */
+.dw{display:block;width:100%;height:100%;overflow:visible}
+.dw.ring,.dw.arc,.dw.dots{max-width:100%;max-height:100%}

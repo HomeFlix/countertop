@@ -69,6 +69,7 @@ jobs:
           node tests/stack-selector-check.js
           node tests/icons-map-check.js
           node tests/families-check.js
+          node tests/draw-check.js
           node tests/stack-context-check.js
 
   pages:
