@@ -98,6 +98,7 @@ jobs:
               node tests/layout-roundtrip-check.js
               node tests/icons-off-check.js
               node tests/radar-forecast-check.js
+              node tests/stack-interaction-check.js
           - id: stress-matrix
             label: stress matrix and themed tile fit
             checks: |

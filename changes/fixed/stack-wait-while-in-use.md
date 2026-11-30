@@ -1,0 +1,1 @@
+- **Stacked tiles wait while you use them.** A box of stacked tiles no longer swaps to the next tile, on its timer or because another tile takes it over, while a finger is on it, you are scrolling or typing, a "tap again" question is waiting, or you just tapped a community tile. A few seconds after you let go it goes back to its turns.
