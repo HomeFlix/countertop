@@ -34,7 +34,8 @@ async function main() {
     assert.ok(v.data.tiles.every(t => t.box.length === 4 && t.text.every(x => x.len > 0 && x.fs)), "boxes and text lengths");
     assert.ok(v.summary.includes("Countertop v"), "summary has the version");
     // the words on the screen never leave it
-    const words = await dash.evaluate(() => [...new Set([...document.querySelectorAll("#pages *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue.trim())).filter(t => t.length >= 6))].slice(0, 80));
+    const words = await dash.evaluate(() => [...new Set([...document.querySelectorAll("#pages *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue.trim())).filter(t => t.length >= 6 && !/^\+\d+ more$/.test(t)))].slice(0, 80));
+    // "+2 more" (an agenda's overflow, which depends on the day) is skipped: the snapshot's own summary uses the same phrase, "(+2 more)", when it lists more overlaps than it shows
     assert.ok(words.length > 3, "the dashboard has text");
     const blob = JSON.stringify(v);
     for (const w of words) assert.ok(!blob.includes(w), "text leaked: " + w);
