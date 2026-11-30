@@ -102,6 +102,7 @@ jobs:
             label: stress matrix and themed tile fit
             checks: |
               node tests/stress-matrix-check.js
+              node tests/room-order-check.js
               FIT_THEME=tRoomy,tCompact,builtin-japandi,builtin-nordic node tests/tile-fit-check.js
           - id: touch-and-ux
             label: touch and Controls UX

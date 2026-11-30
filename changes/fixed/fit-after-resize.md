@@ -1,0 +1,1 @@
+- **Narrow boxes fit better after resizing.** A tile that rearranges itself for a narrow, tall box (World clocks) now fits its content to the box's new shape instead of the previous one, so nothing is cut off after you resize it.

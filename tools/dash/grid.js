@@ -176,8 +176,9 @@ function cardFit(el){
   el.querySelectorAll("[data-clamp]").forEach(e => { e.style.webkitLineClamp = ""; e.style.display = ""; e.removeAttribute("data-clamp"); });
   el.querySelectorAll(KEEP).forEach(e => { e.style.zoom = ""; });
   const restore = decoOff(el);
+  roomFor(el);      // first: a tile's CSS reacts to data-room, so the fit below must see the box's current room, not the last fit's
   try{ cardFit1(el); }finally{ restore(); }
-  roomFor(el);
+  growValue(el);
 }
 // what extra space a tile has, for its own CSS: data-room holds "wide" (twice as wide as tall), "tall" and/or "big"
 // (twice its usual area); --room is the area as a multiple of its usual area. A tile with grow:"value" also gets its
@@ -190,6 +191,11 @@ function roomFor(el){
   if (r >= 2) room.push("big");
   el.dataset.room = room.join(" ");
   el.style.setProperty("--room", r.toFixed(2));
+}
+// a tile with grow:"value" gets its main value enlarged while everything still fits (after the fit, which decides what stays)
+function growValue(el){
+  const m = MODULES[el.dataset.mod] || {}, d = m.size || [12, 8], W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  const r = (W * H) / (innerWidth * innerHeight) / (d[0] * d[1] / (LC * LR));
   if (m.grow !== "value" || r < 1.3 || el.querySelector(".cut")) return;
   const K = el.querySelector(KEEP); if (!K) return;
   const ok = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1 && !clippedInside(el);
