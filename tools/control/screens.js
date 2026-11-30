@@ -15,7 +15,7 @@ function rootScreen(){
     row({t:"Dashboard name", sub: g.name || "Countertop", chev:true, attrs:'data-go="gen:name"'}) +
     row({t:"Location", sub: g.place || (g.lat ? g.lat + ", " + g.lon : "Not set: needed for weather"), chev:true, attrs:'data-go="gen:place"'}) +
     row({t:"Language and formats", sub:langSummary(), chev:true, attrs:'data-go="gen:lang"'}) +
-    row({t:"Icons and emoji", sub:({"Simple symbols":"Simple symbols", "No emoji":"Words only"})[g.emoji] || "Color emoji", chev:true, attrs:'data-go="gen:icons"'}) +
+    row({t:"Icons and emoji", sub:iconsNow(g.emoji), chev:true, attrs:'data-go="gen:icons"'}) +
     row({t:"Screen", sub:MOUNTS[displayMode] + " · " + screenSz.replace("x", "×"), chev:true, attrs:'data-go="display"'}) +
     row({t:"Settings button on the screen", post: sw(g.gear !== false, 'data-m="general" data-k="gear" data-t="bool"')}));
   const all = gpAll(), main = all.find(p => p.id === "main"), night = all.find(p => p.id === "night"), CP = cpList(), SV = savedList();
@@ -385,16 +385,23 @@ function genScreen(k){
   if (k === "icons") return h + emojiPicker(c.settings.emoji, c.settings.swap);
   return h + sec("", G[1].filter(x => s.settings[x]).map(x => field("general", x, s.settings[x], c.settings[x])).join(""));
 }
-// Icons: color emoji, simple one-color symbols, or words only, each shown as it would look
-const EMOJI_OPTS = [["Emoji", "Color emoji", "☁️ 44° · 🌅 6:45 AM · 🌔 Waxing gibbous · 🦃 Thanksgiving in 7 days"],
-  ["Simple symbols", "Simple symbols", "☁︎ 44° · ↑ 6:45 AM · ☾ Waxing gibbous · Thanksgiving in 7 days"],
-  ["No emoji", "Words only", "44° Overcast · Sunrise 6:45 AM · Waxing gibbous · Thanksgiving in 7 days"]];
+// Icons: follow the theme, color emoji, simple one-color symbols, line icons (plain, accent, selective color) or words only, each shown as it would look
+const ICON_SAMPLE = "☁️ 44° · 🌅 6:45 AM · 🌔 Waxing gibbous · 🌧️ Rain at 3 PM";
+const ICON_TEXT = {"Emoji":ICON_SAMPLE, "Simple symbols":"☁︎ 44° · ↑ 6:45 AM · ☾ Waxing gibbous · ☂︎ Rain at 3 PM", "No emoji":"44° Overcast · Sunrise 6:45 AM · Waxing gibbous · Rain at 3 PM"};
+const iconExample = v => ICON_TEXT[v] ? esc(ICON_TEXT[v]) : '<span class="icp' + (v === "Accent line" ? " ic-a" : v === "Selective color" ? " ic-c" : "") + '">' +
+  esc(ICON_SAMPLE).replace(EMO_RE, m => ICONLIB.html(m)) + '</span>';
+// the icon style that shows, and where it comes from
+function iconsNow(pref){
+  const th = lookVals(usedLook()), eff = ICONLIB.resolve(pref, th.icons), follow = !ICONLIB.PREFS.includes(pref) || pref === "Follow theme";
+  return follow ? "Follow theme: " + ICONLIB.label(eff).toLowerCase() : ICONLIB.label(eff);
+}
 function emojiPicker(cur, swap){
-  cur = EMOJI_OPTS.some(o => o[0] === cur) ? cur : "Emoji";
-  const opts = EMOJI_OPTS.map(([v, t, ex]) => '<label class="emopt"><input type="radio" name="emoji" data-m="general" data-k="emoji" data-t="choice" value="' + v + '"' + (v === cur ? " checked" : "") + '>' +
-    '<span class="t"><b>' + t + '</b><span class="ex">' + ex + '</span></span></label>').join("");
-  return sec("Icons", opts, "Simple symbols keeps the weather, sun and moon icons as plain one-color shapes and drops the rest. With either of the last two, the emoji effects (falling leaves, turkeys, confetti) rest too; rain, snow and the other weather effects keep going.") +
-    (cur === "Emoji" ? swapRows() : "");
+  cur = ICONLIB.PREFS.includes(cur) ? cur : "Follow theme";
+  const th = lookVals(usedLook()), eff = ICONLIB.resolve(cur, th.icons);
+  const opts = ICONLIB.PREFS.map(v => '<label class="emopt"><input type="radio" name="emoji" data-m="general" data-k="emoji" data-t="choice" value="' + v + '"' + (v === cur ? " checked" : "") + '>' +
+    '<span class="t"><b>' + ICONLIB.label(v) + '</b><span class="ex">' + (v === "Follow theme" ? "Use the icons your theme recommends: " + esc(ICONLIB.label(eff).toLowerCase()) + " in " + esc(lookName(usedLook())) : iconExample(v)) + '</span></span></label>').join("");
+  return sec("Icons", opts, "A theme can recommend an icon style; choosing one here always wins over it. Line icons are drawn the same way on every screen, and in Selective color the weather, sun and moon carry color. With anything but color emoji, the emoji effects (falling leaves, turkeys, confetti) rest too; rain, snow and the other weather effects keep going.") +
+    (eff === "Emoji" ? swapRows() : "");
 }
 function srcScreen(k){
   const K = KINDS[k], L = SRC[k] || [];

@@ -2,7 +2,7 @@
    One theme, shown in six small sections. The picture at the top stays put while you change things (and the preview pane beside
    it follows the draft), every choice is something you can see, and each tab can go back to how the theme was with Reset. */
 const LTABS = [["colors", "Colors"], ["type", "Type"], ["surface", "Surfaces"], ["space", "Spacing"], ["bg", "Background"], ["fx", "Effects"]];
-const LTAB_KEYS = {colors:["mode", "accent", "holiday", "textColor", "bigColor", "track", "scrim", "themeWins"], type:["fontBody", "fontDisplay", "textScale"],
+const LTAB_KEYS = {colors:["mode", "accent", "holiday", "textColor", "bigColor", "track", "scrim", "themeWins"], type:["fontBody", "fontDisplay", "textScale", "icons"],
   surface:["tiles", "opacity", "surface", "shape", "titles"], space:["density"], bg:["bg", "bgColor", "gradient", "texture", "wallpaper", "album", "photoEvery", "tint", "tintAmt", "dim"], fx:["fx", "fxPick"]};
 let LTAB = "colors";
 const PALETTES = [["Sage", {mode:"Light", accent:"#56703b", bgColor:"#dce4cf"}], ["Sand", {mode:"Light", accent:"#a2662f", bgColor:"#efe6d6"}], ["Slate", {mode:"Dark", accent:"#7fa6c9", bgColor:"#1b222b"}],
@@ -71,6 +71,10 @@ function lookTabs(id, v, A){
     const face = (k, name, val) => '<button class="opt' + (v[k] === val ? " on" : "") + '" ' + A + ' data-lk="' + k + '" data-lv="' + esc(val) + '"><span class="face" style="font-family:' + esc(THEMELIB.FONTS[name] || "inherit") + '">' + (k === "fontDisplay" ? "9:41" : "Aa") + '</span><b>' + esc(val === "Default" ? "Each tile's own" : val) + '</b></button>';
     h += sec("Text font", '<div class="opts">' + THEMELIB.BODY_FONTS.map(f => face("fontBody", f, f)).join("") + '</div>', "Lists, calendars and small text. These five stay readable at small sizes.");
     h += sec("Big numbers font", '<div class="opts">' + THEMELIB.DISPLAY_FONTS.map(f => face("fontDisplay", f, f)).join("") + '</div>', "The clock's time and the temperature. A font you picked in a Clock or Weather design keeps winning.");
+    const ipic = n => '<span class="sample icpic"><span class="icp' + (n === "Accent line" ? " ic-a" : n === "Selective color" ? " ic-c" : "") + '">' +
+      ({"Emoji":"☁️ 🌅 🌙", "Simple symbols":"☁︎ ↑ ☾", "No emoji":"Aa"}[n] || esc("🌧️ 🌅 🌙").replace(EMO_RE, m => ICONLIB.html(m))) + '</span></span>';
+    h += sec("Icons", '<div class="opts">' + ICONLIB.KINDS.map(n => choice("icons", n, ICONLIB.label(n), "", ipic(n))).join("") + '</div>',
+      "The icons this theme recommends. A choice in Settings → Icons, other than Follow theme, always wins over it.");
     const sz = SIZES.find(s => s[1] === +v.textScale);
     h += sec("Text size", '<div class="row"><span class="seg wide">' + SIZES.map(([l, n]) => '<button ' + A + ' data-lk="textScale" data-lv="' + n + '"' + (+v.textScale === n ? ' class="on"' : "") + '>' + l + '</button>').join("") + '</span></div>', sz ? "" : "Now " + v.textScale + "%.");
   }

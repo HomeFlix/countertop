@@ -47,6 +47,10 @@ async function main() {
       const th = themeRead(tj);
       out.themeKind = tj.countertop;
       out.theme = { name: th.name, values: th.values };
+      // a theme made after icons became a theme setting keeps its recommendation; a value no theme may hold (Follow theme is a person's setting) is dropped
+      const withIcons = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { icons: "Line" }) }));
+      const badIcons = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { icons: "Follow theme" }) }));
+      out.icons = { old: th.values.icons, kept: withIcons.values.icons, bad: badIcons.values.icons };
       return out;
     }, files);
 
@@ -80,6 +84,7 @@ async function main() {
     assert.equal(r.theme.values.textColor, "#3b2a1a");
     assert.equal(r.theme.values.tiles, "See-through");
     assert.equal(r.theme.values.opacity, 70);
+    assert.deepEqual(r.icons, { old: undefined, kept: "Line", bad: undefined }, "a v0.8.3 theme has no icon recommendation (so it follows the default, color emoji); new ones keep it");
     console.log("✓ the v0.8.3 layout and theme files open with their boxes, places, rotation and colors");
     assert.deepEqual(errors, [], "page errors");
   });

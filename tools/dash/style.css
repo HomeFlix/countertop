@@ -1,6 +1,7 @@
   html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
   :root{--fg:#e9ecf1;--dim:#a9b1bb;--faint:#6b737e;--fg2:#d5dbe3;--fg3:#c3cad3;--bg:#0a0c0f;--card:rgba(18,22,28,.84);--line:rgba(255,255,255,.08);
     --accent:#7cb7ff;--track:rgba(255,255,255,.38);--scrim:#000000;
+    --ic-sun:#ffc857;--ic-moon:#c6b6ff;--ic-rain:#6cb6ff;--ic-bolt:#ffd84d;--ic-snow:#bfe3ff;--ic-sunrise:#ffab5c;--ic-sunset:#ff9b73;--ic-hot:#ff8a80;
     /* Theme tokens (PR 1). The older names above stay as aliases: community tiles and tile designs use them. */
     --text:var(--fg);--text-dim:var(--dim);--text-faint:var(--faint);--surface:var(--card);--surface-line:var(--line);
     --inset:rgba(255,255,255,.06);--ok:#9be38f;--info:#8fc3ff;--warn:#ffc850;--bad:#ff8a80;
@@ -576,8 +577,13 @@
   html.notitles .card > h3{display:none}
   html.notitles .card .side > h3 > .nm{display:none}            /* Planes keeps its "N within" count, which isn't a title */
   html.clear .card{border-color:transparent}
-  html.light{--track:rgba(0,0,0,.56);--fg:#1a1f26;--fg2:#2b333d;--fg3:#4a5461;--dim:#4a5461;--faint:#7b8591;--line:rgba(0,0,0,.09);--inset:rgba(0,0,0,.05);--ok:#146a2b;--info:#1a5fa6;--warn:#8f4b00;--bad:#b3261e;--shadow:0 4px 18px rgba(0,0,0,.12)}
-  html.light .m-stage,html.light .m-team,html.light .m-photos,html.tcol .m-stage,html.tcol .m-team,html.tcol .m-photos{--fg:#e9ecf1;--fg2:#d5dbe3;--fg3:#c3cad3;--dim:#a9b1bb;--faint:#6b737e;--text:#e9ecf1;--text-dim:#a9b1bb;--text-faint:#6b737e;--ok:#9be38f;--info:#8fc3ff;--warn:#ffc850;--bad:#ff8a80;color:#e9ecf1}
+  html.light{--ic-sun:#b36b00;--ic-moon:#6b4fc2;--ic-rain:#1f6fc2;--ic-bolt:#a86a00;--ic-snow:#2d79b5;--ic-sunrise:#b34f00;--ic-sunset:#b8420f;--ic-hot:#c0392b;--track:rgba(0,0,0,.56);--fg:#1a1f26;--fg2:#2b333d;--fg3:#4a5461;--dim:#4a5461;--faint:#7b8591;--line:rgba(0,0,0,.09);--inset:rgba(0,0,0,.05);--ok:#146a2b;--info:#1a5fa6;--warn:#8f4b00;--bad:#b3261e;--shadow:0 4px 18px rgba(0,0,0,.12)}
+  html.light .m-stage,html.light .m-team,html.light .m-photos,html.tcol .m-stage,html.tcol .m-team,html.tcol .m-photos{--fg:#e9ecf1;--fg2:#d5dbe3;--fg3:#c3cad3;--dim:#a9b1bb;--faint:#6b737e;--text:#e9ecf1;--text-dim:#a9b1bb;--text-faint:#6b737e;--ok:#9be38f;--info:#8fc3ff;--warn:#ffc850;--bad:#ff8a80;--ic-sun:#ffc857;--ic-moon:#c6b6ff;--ic-rain:#6cb6ff;--ic-bolt:#ffd84d;--ic-snow:#bfe3ff;--ic-sunrise:#ffab5c;--ic-sunset:#ff9b73;--ic-hot:#ff8a80;color:#e9ecf1}
+  /* line icons (tools/shared/icons.js): sized to the text, in its color; Accent line and Selective color tint them */
+  .icn{display:inline-block;width:1em;height:1em;vertical-align:-.14em;line-height:1;flex:none;font-style:normal}
+  .icn svg{display:block;width:1em;height:1em;overflow:visible}
+  html.icn-accent .icn{color:var(--accent)}
+  html.icn-color .icn-sun{color:var(--ic-sun)}html.icn-color .icn-moon{color:var(--ic-moon)}html.icn-color .icn-rain{color:var(--ic-rain)}html.icn-color .icn-bolt{color:var(--ic-bolt)}html.icn-color .icn-snow{color:var(--ic-snow)}html.icn-color .icn-sunrise{color:var(--ic-sunrise)}html.icn-color .icn-sunset{color:var(--ic-sunset)}html.icn-color .icn-hot{color:var(--ic-hot)}
   html.light header{text-shadow:none}
   html.light .dr,html.light .cell .e{background:var(--inset)}
   html.light .dr i,html.light .m-groc .ss i,html.light .m-dinner .chips i,html.light .sc .st,html.light .pill.dry{color:var(--dim)}

@@ -85,7 +85,47 @@ class Upgrades(unittest.TestCase):
         ct.config_load()
         after = stored()
         self.assertEqual(after["schema"], ct.CONFIG_SCHEMA)
+        # the only step that runs on an existing file of the current shape writes down its icon choice (schema 6)
+        self.assertEqual(after["modules"]["general"]["settings"].pop("emoji"), "Emoji")
+        if not after["modules"]["general"]["settings"]:
+            del after["modules"]["general"]
         self.assertEqual(after["modules"], s["modules"])
+
+
+class IconPreference(unittest.TestCase):
+    """Schema 6: Settings → Icons gained Follow theme, which is the default for a new install only."""
+
+    def test_new_install_follows_the_theme(self):
+        reset()
+        cfg = ct.config_load()
+        self.assertEqual(cfg["modules"]["general"]["settings"]["emoji"], "Follow theme")
+        self.assertNotIn("emoji", (stored()["modules"].get("general") or {}).get("settings", {}))     # nothing was stamped
+
+    def test_existing_install_keeps_its_icons(self):
+        old = json.loads(json.dumps(V2))
+        old["schema"] = 5
+        for choice in ("Simple symbols", "No emoji"):
+            s = json.loads(json.dumps(old))
+            s.setdefault("modules", {}).setdefault("general", {"on": True, "settings": {}})["settings"]["emoji"] = choice
+            reset(s)
+            self.assertEqual(ct.config_load()["modules"]["general"]["settings"]["emoji"], choice)
+        reset(old)      # never chose: it was showing color emoji, and keeps them
+        self.assertEqual(ct.config_load()["modules"]["general"]["settings"]["emoji"], "Emoji")
+        self.assertEqual(stored()["schema"], ct.CONFIG_SCHEMA)
+        self.assertEqual(len(backups()), 1)
+
+    def test_a_saved_follow_theme_is_left_alone(self):
+        reset()
+        ct.config_load()
+        s = stored()
+        s["modules"].setdefault("general", {"on": True, "settings": {}})["settings"]["emoji"] = "Follow theme"
+        reset(s)
+        self.assertEqual(ct.config_load()["modules"]["general"]["settings"]["emoji"], "Follow theme")
+
+    def test_the_theme_recommendation_is_a_look_setting(self):
+        self.assertEqual(ct.SCHEMA["look"]["settings"]["icons"]["default"], "Emoji")
+        self.assertIn("Line", ct.SCHEMA["look"]["settings"]["icons"]["choices"])
+        self.assertIn("Follow theme", ct.SCHEMA["general"]["settings"]["emoji"]["choices"])
 
 
 class DamagedFile(unittest.TestCase):

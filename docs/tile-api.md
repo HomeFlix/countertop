@@ -139,6 +139,7 @@ A community tile is the same `Tile("<id>", {...})` code, run in a sandboxed fram
 
 - `feeds` lists the shared data the tile reads with `this.feed`, `this.events` and `this.sources`; anything else comes back empty. `this.events()` gives each event a real `date`, as in the page.
 - **Personal data or the internet, never both.** A tile whose `feeds` include `events`, `notes`, `photos` or `sales` gets no `hosts`, whatever its file says. Even so, these tiles are reviewed and contained, not sealed: a frame can still send one request by loading another page, and the dashboard removes a frame that does.
+- The theme a frame receives (the CSS variables `--fg`, `--accent`, `--font` and the others, listed in `docs/theming.md`) also has `icons`, the icon style in use: `emoji`, `symbols`, `line`, `accent`, `color` or `none`. The frame sets it as `data-icons` on its root element, so a tile can draw its own pictures to match (for example `[data-icons="line"] .pic{…}`). Emoji inside a frame are never replaced for it.
 - `taps: true` lets taps and form submits reach `tap` and `submit`; never while the screen is being edited or previewed.
 - `has()` and `urgent()` are asked inside the frame after every draw and every change, and the box remembers the answer.
 - `this.act` is refused: a community tile can't send actions. A tile that works things in the house is a control tile (below).
