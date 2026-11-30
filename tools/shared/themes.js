@@ -6,7 +6,7 @@
    A new theme setting goes in three places: the look schema in tools/server/config.py, LOOK_KEYS in tools/control/look.js
    and BASE here, with the same default (tests/themes-check.js checks). */
 const THEMELIB = (function(){
-  const BASE = {mode:"Dark", accent:"#7cb7ff", holiday:false, textColor:"", bigColor:"", track:"", scrim:"", themeWins:false, tiles:"Solid", opacity:60, textScale:100, titles:true, bg:"Sky", bgColor:"#0a0c0f", dim:0, fx:"On", icons:"Emoji",
+  const BASE = {mode:"Dark", accent:"#7cb7ff", holiday:false, textColor:"", bigColor:"", track:"", scrim:"", themeWins:false, tiles:"Solid", opacity:60, textScale:100, titles:true, bg:"Sky", bgColor:"#0a0c0f", dim:0, fx:"On", icons:"Emoji", tileStyle:"Standard",
     fontBody:"System", fontDisplay:"Default", surface:"Classic", shape:"Rounded", density:"Normal",
     gradient:"Dusk", texture:"Paper", wallpaper:"", album:"", photoEvery:5, tint:"", tintAmt:0, fxPick:[]};
   /* Theme settings that never travel: they point at something on this Countertop's own server (an uploaded wallpaper, a photo

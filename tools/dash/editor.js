@@ -405,12 +405,13 @@ function tileForm(m, inStack){
 }
 // a tile with parts: its ready-made styles and the saved designs for its type, picked the same way
 function styleChooser(m, dz){
-  const L = designLib(m.type), P = presetsOf(m), cur = dz ? "d:" + dz.id : "p:" + (m.s.style || P[0]);
+  const L = designLib(m.type), P = presetsOf(m), D = (m.settings || {}).style || {}, fol = FAMILYLIB.follows(D), onFollow = fol && FAMILYLIB.resolve(D, m.s.style, THEMEV.tileStyle).follow;
+  const cur = dz ? "d:" + dz.id : "p:" + (onFollow ? FAMILYLIB.FOLLOW : m.s.style || P[0]), shown = styleOf(m) || P[0];
   const b = (v, l) => '<button data-act="dzpick" data-v="' + esc(v) + '"' + (v === cur ? ' class="on"' : "") + '>' + l + '</button>';
-  let h = '<div class="sh">Style</div><div class="seg2 wrap stl">' + P.map(v => b("p:" + v, esc(v))).join("") + '</div>';
+  let h = '<div class="sh">Style</div><div class="seg2 wrap stl">' + (fol ? b("p:" + FAMILYLIB.FOLLOW, esc(FAMILYLIB.describe(D, m.s.style, THEMEV.tileStyle))) : "") + P.map(v => b("p:" + v, esc(v))).join("") + '</div>';
   if (L.length) h += '<div class="sh">Your designs</div><div class="seg2 wrap stl">' + L.map(x => b("d:" + x.id, "★ " + esc(x.name))).join("") + '</div>';
   h += '<div class="btns">' + (dz ? '<button class="pri" data-act="dzedit">✎ Edit “' + esc(dz.name) + '”</button><button data-act="dznew">Copy it</button>' :
-    '<button class="pri" data-act="dznew">✎ New design from ' + esc(P.length > 1 ? "“" + (m.s.style || P[0]) + "”" : "this") + '</button>') + '</div>' +
+    '<button class="pri" data-act="dznew">✎ New design from ' + esc(P.length > 1 ? "“" + shown + "”" : "this") + '</button>') + '</div>' +
     '<p class="pd">' + (dz ? "Its layout, fonts, colors and which parts show are set in the design. The settings below still apply." :
       "A design lets you move, resize, recolor or hide each part of this tile. Name it and it shows up here to pick.") + '</p>';
   return h;
