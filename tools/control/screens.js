@@ -155,7 +155,7 @@ function cloneSlots(slots, uid, tiles = tileList()){
   };
   return (slots || []).map((slot, i) => {
     const copy = {...slot, id:uid + "s" + i, mod:tid(slot.mod)};
-    if (slot.p) copy.p = {...slot.p};
+    BOX.copy(copy, slot, tid);
     if (slot.more) copy.more = slot.more.map(tid).filter(Boolean);
     return copy;
   });
@@ -196,10 +196,8 @@ function installStarter(key, onMain, withLook = onMain){
       return tid;
     });
     const slot = {id, x, y, w, h, mod:ids[0] || null};
-    if (ids.length > 1){ slot.more = ids.slice(1); slot.every = box.every || 45; }
-    if (box.p) slot.p = {...box.p};
-    if (box.loff) slot.loff = true;
-    if (box.ts) slot.ts = box.ts;
+    if (ids.length > 1) slot.more = ids.slice(1);
+    BOX.install(slot, box, ids.length, i => BOX.refsIn(ids, i));      // a file names a box's tiles by position
     return slot;
   });
   if (!onMain){ applyLook(); pages.push(page); return page.id; }

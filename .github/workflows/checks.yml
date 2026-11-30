@@ -97,6 +97,7 @@ jobs:
               node tests/calendar-colors-check.js
               node tests/ha-light-check.js
               node tests/layout-roundtrip-check.js
+              node tests/box-fields-check.js
               node tests/icons-off-check.js
               node tests/radar-forecast-check.js
               node tests/stack-interaction-check.js
