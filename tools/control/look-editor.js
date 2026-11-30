@@ -2,7 +2,7 @@
    One theme, shown in six small sections. The picture at the top stays put while you change things (and the preview pane beside
    it follows the draft), every choice is something you can see, and each tab can go back to how the theme was with Reset. */
 const LTABS = [["colors", "Colors"], ["type", "Type"], ["surface", "Surfaces"], ["space", "Spacing"], ["bg", "Background"], ["fx", "Effects"]];
-const LTAB_KEYS = {colors:["mode", "accent", "holiday", "textColor", "bigColor", "themeWins"], type:["fontBody", "fontDisplay", "textScale"],
+const LTAB_KEYS = {colors:["mode", "accent", "holiday", "textColor", "bigColor", "track", "scrim", "themeWins"], type:["fontBody", "fontDisplay", "textScale"],
   surface:["tiles", "opacity", "surface", "shape", "titles"], space:["density"], bg:["bg", "bgColor", "gradient", "texture", "wallpaper", "album", "photoEvery", "tint", "tintAmt", "dim"], fx:["fx", "fxPick"]};
 let LTAB = "colors";
 const PALETTES = [["Sage", {mode:"Light", accent:"#56703b", bgColor:"#dce4cf"}], ["Sand", {mode:"Light", accent:"#a2662f", bgColor:"#efe6d6"}], ["Slate", {mode:"Dark", accent:"#7fa6c9", bgColor:"#1b222b"}],
@@ -20,7 +20,7 @@ function lookResetTab(tab){
 }
 function lookPalette(i){
   const p = PALETTES[i]; if (!p || !DRAFT) return;
-  Object.assign(DRAFT.values, p[1], {bg:"Color", textColor:"", bigColor:""});
+  Object.assign(DRAFT.values, p[1], {bg:"Color", textColor:"", bigColor:"", track:"", scrim:""});
   draftPreview(true); show();
 }
 function lookFxPick(eid){

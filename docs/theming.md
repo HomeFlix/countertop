@@ -18,6 +18,10 @@ Meaningful colors do not follow the theme: green for savings and prices, red for
 
 `tools/dash/style.css` defines semantic tokens on `:root` (and `html.light`): `--text`, `--text-dim`, `--text-faint`, `--surface`, `--surface-line`, `--inset`, `--accent`, the status colors `--ok`, `--info`, `--warn`, `--bad`, and the shape tokens `--font`, `--radius`, `--pad-y`, `--pad-x`, `--gap`, `--shadow`. The older names (`--fg`, `--dim`, `--card`, `--line` and so on) stay as they are, because community tiles and tile designs use them. Use a token instead of a hard-coded color in tile styles. The editor's own controls keep their fixed colors.
 
+## Track and scrim
+
+Two optional theme colors, both empty (derived) by default so every existing theme looks the same. `track` is the empty part of a bar, ring or arc; derived from the text color (or black/white) at a strength that gives 3:1 on a solid tile. `scrim` is the layer under text on pictures; derived black, which must give 4.5:1 with white text. The resolver returns both (`THEMELIB.resolve`), the dashboard sets `--track` and `--scrim`, and the editor warns when a chosen color misses its ratio. Built-in tiles do not use them yet.
+
 ## Theme options
 
 A theme carries these settings besides its colors (all in `THEMELIB.BASE`; `THEMELIB.tokens(values)` turns them into the tokens above, and the dashboard and the Controls previews both use it):

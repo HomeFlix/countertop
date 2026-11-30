@@ -1,0 +1,13 @@
+{
+ "countertop": "layout",
+ "format": 1,
+ "name": "Morning table",
+ "description": "Clock and weather, the week, and the next hours",
+ "made": "2026-11-29",
+ "look": {"mode": "Light", "accent": "#d98c3f", "tiles": "See-through", "opacity": 70},
+ "pages": [{"name": "Morning table", "boxes": [
+  {"x": 0, "y": 0, "w": 24, "h": 16, "tiles": [{"type": "clock", "settings": {"style": "Serif", "align": "Left"}}], "p": {"x": 0, "y": 0, "w": 32, "h": 12}, "ts": 1.2},
+  {"x": 24, "y": 0, "w": 24, "h": 16, "tiles": [{"type": "weather", "settings": {"style": "Minimal"}}], "p": {"off": true}},
+  {"x": 0, "y": 16, "w": 48, "h": 16, "tiles": [{"type": "week", "settings": {"days": 7}}, {"type": "nexthours", "settings": {"hours": 12}}], "every": 60, "loff": true, "p": {"x": 4, "y": 12, "w": 24, "h": 20}}
+ ]}]
+}

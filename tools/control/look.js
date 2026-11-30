@@ -91,12 +91,18 @@ function textHard(v){
   if (v.bg === "Color" && HEX6.test(v.bgColor || "")) on.push(v.bgColor);
   return on.some(b => contrast(textOf(v), b) < 3 || contrast(bigOf(v), b) < 3);
 }
+const contrastOn = (hex, v) => contrast(hex, v.mode === "Light" ? "#fafbfd" : "#12161c");      // against a solid tile
 function textColorRows(v, A){
   const seg = (k, cur, autoLabel, pick) => '<span class="seg"><button ' + A + ' data-lk="' + k + '" data-lv=""' + (cur ? "" : ' class="on"') + '>' + autoLabel + '</button>' +
     '<button ' + A + ' data-lk="' + k + '" data-lv="' + pick + '"' + (cur ? ' class="on"' : "") + '>Pick</button></span>' + (cur ? '<input type="color" ' + A + ' data-lk="' + k + '" value="' + esc(cur) + '">' : "");
   const tc = HEX6.test(v.textColor || "") ? v.textColor : "", bc = HEX6.test(v.bigColor || "") ? v.bigColor : "";
+  const kc = HEX6.test(v.track || "") ? v.track : "", sc = HEX6.test(v.scrim || "") ? v.scrim : "", r0 = THEMELIB.resolve(v);
   return row({t:"Text color", sub:tc ? "All tile text. Dimmer lines use a faded version of it." : "Automatic: dark text on Light, light text on Dark", post:seg("textColor", tc, "Automatic", autoText(v))}) +
     row({t:"Big numbers color", sub:"The clock's time and the temperature", post:seg("bigColor", bc, "Same as text", textOf(v))}) +
+    row({t:"Track color", sub:kc ? "The empty part of bars and rings" : "Derived from the text color: the empty part of bars and rings", post:seg("track", kc, "Derived", r0.track.startsWith("#") ? r0.track : r0.fg)}) +
+    row({t:"Picture scrim", sub:"The dark layer that keeps text readable over photos", post:seg("scrim", sc, "Black", "#000000")}) +
+    (kc && contrastOn(kc, v) < 3 ? '<div class="row col"><div class="lnote warn">This track color is hard to see on the tiles. Bars and rings need 3 to 1.</div></div>' : "") +
+    (sc && contrast(sc, "#ffffff") < 4.5 ? '<div class="row col"><div class="lnote warn">White text on this scrim is hard to read. Pick a darker color.</div></div>' : "") +
     (textHard(v) ? '<div class="row col"><div class="lnote warn">This text color is hard to read on this background. Check the preview.</div></div>' : "") +
     row({t:"Theme colors win over tile colors", sub:"On: the Clock's own time color and colors set in tile designs are ignored. Off: a tile you colored keeps its color.", post: sw(!!v.themeWins, A + ' data-lk="themeWins" data-lb="1"')});
 }

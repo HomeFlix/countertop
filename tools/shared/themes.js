@@ -6,7 +6,7 @@
    A new theme setting goes in three places: the look schema in tools/server/config.py, LOOK_KEYS in tools/control/look.js
    and BASE here, with the same default (tests/themes-check.js checks). */
 const THEMELIB = (function(){
-  const BASE = {mode:"Dark", accent:"#7cb7ff", holiday:false, textColor:"", bigColor:"", themeWins:false, tiles:"Solid", opacity:60, textScale:100, titles:true, bg:"Sky", bgColor:"#0a0c0f", dim:0, fx:"On",
+  const BASE = {mode:"Dark", accent:"#7cb7ff", holiday:false, textColor:"", bigColor:"", track:"", scrim:"", themeWins:false, tiles:"Solid", opacity:60, textScale:100, titles:true, bg:"Sky", bgColor:"#0a0c0f", dim:0, fx:"On",
     fontBody:"System", fontDisplay:"Default", surface:"Classic", shape:"Rounded", density:"Normal",
     gradient:"Dusk", texture:"Paper", wallpaper:"", album:"", photoEvery:5, tint:"", tintAmt:0, fxPick:[]};
   /* Theme settings that never travel: they point at something on this Countertop's own server (an uploaded wallpaper, a photo
@@ -87,7 +87,12 @@ const THEMELIB = (function(){
     const op = v.tiles === "Clear" ? 0 : v.tiles === "See-through" ? (v.opacity || 60) / 100 : A.op;
     const text = {};                       // text colors as they show: a custom color, faded for the dimmer lines, else the automatic ones
     for (const k in FADE) text[k] = tc ? rgba(tc, FADE[k]) : A[k];
-    return {light, op, tc, bc, text, fg:tc || A.fg, big:bc || tc || A.fg, line:A.line, card:"rgba(" + A.card + "," + op + ")",
+    /* track: the empty part of a bar, ring or arc. scrim: the dark layer that keeps text readable over a picture. Empty = derived, so a theme
+       that sets neither looks exactly as before. Derived track: the text color (or black/white) at a strength that clears 3:1 on a solid tile;
+       derived scrim: black, which the photo tiles' white text already sits on (4.5:1 needed against white ink). */
+    const kc = HEX6.test(v.track || "") ? v.track : "", sc = HEX6.test(v.scrim || "") ? v.scrim : "";
+    const track = kc || rgba(tc || (light ? "#000000" : "#ffffff"), light ? .56 : .38), scrim = sc || "#000000";
+    return {light, op, tc, bc, kc, sc, track, scrim, text, fg:tc || A.fg, big:bc || tc || A.fg, line:A.line, card:"rgba(" + A.card + "," + op + ")",
       accent:v.accent || "#7cb7ff", onAccent:onAccent(v.accent), clear:v.tiles === "Clear"};
   }
   /* The shape of the dashboard for a theme: CSS variables for fonts, corners, tile edges and spacing. A null means "the usual value",

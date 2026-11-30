@@ -1,0 +1,8 @@
+{
+ "countertop": "theme",
+ "format": 1,
+ "name": "Oak morning",
+ "description": "Warm light for mornings",
+ "made": "2026-11-29",
+ "values": {"mode": "Light", "accent": "#d98c3f", "bgColor": "#f4ecde", "textColor": "#3b2a1a", "tiles": "See-through", "opacity": 70, "titles": true}
+}
