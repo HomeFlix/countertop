@@ -1,0 +1,31 @@
+{
+ "schema": 5,
+ "modules": {
+  "general": {"on": true, "settings": {"name": "Countertop", "place": "Home", "lat": 38.63, "lon": -90.2, "h24": false, "swap": [], "gear": true, "updates": true, "setupDone": true}},
+  "effects": {"on": true, "settings": {"front": true, "items": [{"id": "rain", "amount": "Few"}, {"id": "snow", "on": false}], "mine": []}},
+  "look": {"on": true, "settings": {"accent": "#7cb7ff", "holiday": false, "textColor": "", "bigColor": "", "themeWins": false, "opacity": 60, "textScale": 100, "titles": true, "bgColor": "#0a0c0f", "dim": 0, "wallpaper": "", "album": "", "photoEvery": 5, "tint": "", "tintAmt": 0, "fxPick": [], "items": [{"id": "calm-evening", "name": "Calm evening", "mode": "Dark", "accent": "#e8a86b"}], "use": "", "rules": [{"id": "rnight", "on": true, "look": "calm-evening", "when": {"month": 12}}]}},
+  "night": {"on": true, "settings": {"start": 22, "end": 7, "dim": 45, "drift": true}},
+  "deals": {"on": true, "settings": {"zip": "63101", "stores": ["Schnucks"], "watch": 40, "recentDays": 180, "always": ["coffee"]}},
+  "pages": {"on": true, "settings": {"items": [
+    {"id": "main", "name": "Main", "on": true, "cols": 48, "slots": [
+      {"id": "m_clock", "x": 0, "y": 0, "w": 14, "h": 8, "mod": "clock"},
+      {"id": "m_weather", "x": 37, "y": 0, "w": 11, "h": 8, "mod": "weather"},
+      {"id": "m_week", "x": 0, "y": 8, "w": 48, "h": 5, "mod": "week"},
+      {"id": "m_stage", "x": 0, "y": 13, "w": 27, "h": 19, "mod": "radar", "more": ["hours"], "every": 75},
+      {"id": "m_list", "x": 27, "y": 13, "w": 21, "h": 12, "mod": "list"}
+    ]},
+    {"id": "night", "name": "Night", "on": true, "cols": 48, "slots": [{"id": "n1", "x": 0, "y": 0, "w": 48, "h": 32, "mod": "nightclock"}]}
+  ]}},
+  "tiles": {"on": true, "settings": {"items": [
+    {"id": "clock", "type": "clock", "settings": {"style": "Serif", "align": "Left", "greeting": true}},
+    {"id": "weather", "type": "weather", "settings": {"style": "Minimal", "hilo": true}},
+    {"id": "week", "type": "week", "settings": {"days": 7, "perDay": 3}},
+    {"id": "radar", "type": "radar", "settings": {"zoom": "region", "hours": 2, "chance": 40, "onlyRain": true, "takeover": true}},
+    {"id": "hours", "type": "nexthours", "settings": {"hours": 18}},
+    {"id": "list", "type": "list", "name": "Groceries", "settings": {"list": "lst_groceries", "max": 20, "addBox": true, "done": "Move to the bottom", "saleTag": true, "deals": true}},
+    {"id": "nightclock", "type": "nightclock", "settings": {}}
+  ], "designs": {}}}
+ },
+ "orientation": "auto",
+ "screen": "1920x1080"
+}
