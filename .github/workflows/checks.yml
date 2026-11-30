@@ -65,6 +65,7 @@ jobs:
           node tests/theme-contrast-check.js
           node tests/team-colors-check.js
           node tests/radar-motion-check.js
+          node tests/stack-selector-check.js
 
   pages:
     name: Browser checks (${{ matrix.label }})
