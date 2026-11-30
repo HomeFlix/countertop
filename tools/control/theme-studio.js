@@ -12,7 +12,7 @@ const THEMESTUDIO = (function(){
   const CHOICES = {mode:["Dark", "Light"], tiles:["Solid", "See-through", "Clear"], bg:["Sky", "Color", "Gradient", "Texture"], fx:["On", "Off"],
     fontBody:TL.BODY_FONTS, fontDisplay:TL.DISPLAY_FONTS, surface:Object.keys(TL.SURFACES), shape:Object.keys(TL.SHAPES), density:Object.keys(TL.DENSITY),
     gradient:Object.keys(TL.GRADIENTS), texture:Object.keys(TL.TEXTURES)};
-  const COLORS = {accent:false, bgColor:false, textColor:true, bigColor:true, tint:true};        // true: may be empty (automatic / none)
+  const COLORS = {accent:false, bgColor:false, textColor:true, bigColor:true, track:true, scrim:true, tint:true};        // true: may be empty (automatic / none)
   const INTS = {opacity:[10, 100], textScale:[80, 140], dim:[0, 80], tintAmt:[0, 60]};
   const BOOLS = ["holiday", "themeWins", "titles"];
   const KEYS = Object.keys(CHOICES).concat(Object.keys(COLORS), Object.keys(INTS), BOOLS);
@@ -94,14 +94,14 @@ const THEMESTUDIO = (function(){
       '"name": a short name (up to 60 characters)', '"description": one sentence about the look (up to 500 characters)',
       '"category": one of ' + TL.CATEGORIES.map(c => '"' + c + '"').join(", ")];
     for (const k of Object.keys(CHOICES)) L.push('"' + k + '": one of ' + CHOICES[k].map(c => '"' + c + '"').join(", "));
-    for (const k of Object.keys(COLORS)) L.push('"' + k + '": a color like "#56703b" (six digits)' + (COLORS[k] ? ', or "" for ' + (k === "tint" ? "none" : "automatic") : ""));
+    for (const k of Object.keys(COLORS)) L.push('"' + k + '": a color like "#56703b" (six digits)' + (COLORS[k] ? ', or "" for ' + (k === "tint" ? "none" : k === "track" || k === "scrim" ? "derived" : "automatic") : ""));
     for (const k of Object.keys(INTS)) L.push('"' + k + '": a whole number from ' + INTS[k][0] + " to " + INTS[k][1]);
     for (const k of BOOLS) L.push('"' + k + '": true or false');
     L.push("", "Notes:",
       '- "mode" is the whole dashboard: "Light" means dark text on light tiles. Pick a background that suits it so the text stays easy to read from across the room.',
       '- "bgColor" is used when "bg" is "Color" (and under a "Texture"); "gradient" when "bg" is "Gradient"; "texture" when "bg" is "Texture"; "Sky" is a sky that follows the sun.',
       '- "tiles": "See-through" and "Clear" let the background show; "opacity" is how solid See-through tiles are.',
-      '- "textColor" and "bigColor" are usually "" (automatic). "themeWins": true makes the theme\'s colors win over colors a tile sets itself.',
+      '- "textColor" and "bigColor" are usually "" (automatic). "track" (the empty part of bars and rings) and "scrim" (the dark layer under text on pictures) are usually "" (derived). "themeWins": true makes the theme\'s colors win over colors a tile sets itself.',
       "- Leave out any field you don't need to change; it keeps the value below.");
     if (current && typeof current === "object") L.push("", "My current theme, to start from:", JSON.stringify(current));
     return L.join("\n");

@@ -1,0 +1,1 @@
+- **Track and scrim colors in themes.** A theme can now set a Track color (the empty part of bars and rings) and a Picture scrim (the layer that keeps text readable over photos). Leave them empty and every theme looks exactly as before.

@@ -86,6 +86,7 @@ function themeApply(){
   for (const k in VAR){ if (r.tc) st.setProperty(VAR[k], r.text[k]); else st.removeProperty(VAR[k]); }
   // Big numbers color: the clock's time and the temperature. Empty = the same as the text.
   if (r.bc) st.setProperty("--big", r.bc); else st.removeProperty("--big");
+  st.setProperty("--track", r.track); st.setProperty("--scrim", r.scrim);      // for bars, rings and picture overlays; no tile uses them yet
   st.setProperty("--card", r.card);
   R.classList.toggle("clear", v.tiles === "Clear");
   const ts = (v.textScale || 100) / 100;

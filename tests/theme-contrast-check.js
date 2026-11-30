@@ -37,6 +37,10 @@ for (const t of T.L) {
     const on = c => ratio(over(parse(c), card), card);          // faded text is see-through: blend it over the tile first
     const got = { fg: on(r.text.fg), dim: on(r.text.dim), big: on(r.big), accent: on(r.accent) };
     const worst = Object.assign({}, got);
+    // the derived track (the empty part of a bar or ring) is a graphic: 3:1 against the tile; the derived scrim carries white ink: 4.5:1
+    const tr = on(r.track), sw = ratio(parse(r.scrim), [255, 255, 255]);
+    if (tr < 3) bad.push(t.id + " track " + tr.toFixed(2) + " (needs 3)");
+    if (sw < 4.5) bad.push(t.id + " scrim " + sw.toFixed(2) + " (needs 4.5)");
     rows.push([t.id, ...Object.keys(NEED).map(k => worst[k].toFixed(1))]);
     for (const k in NEED) if (got[k] < NEED[k] && /^builtin-(retro-digital|newspaper|mid-century|japandi|nordic|after-hours)$/.test(t.id)) bad.push(t.id + " " + k + " " + got[k].toFixed(2) + " (needs " + NEED[k] + ")");
   }
