@@ -42,6 +42,8 @@ const BOXF = [
     }},
   // left off the landscape screen
   {k:"loff", dup:false, pack:s => s.loff ? true : undefined, read:b => b.loff === true ? true : undefined},
+  // how the box's frame looks: surface, edge, title, padding, align, tint, accent (tools/shared/boxlook.js); absent: follow the theme
+  {k:"appearance", pack:s => BOXLOOK.norm(s.appearance), read:b => BOXLOOK.norm(b.appearance)},
   // text size
   {k:"ts", pack:s => +s.ts && +s.ts !== 1 ? +s.ts : undefined, read:b => +b.ts >= 0.5 && +b.ts <= 2 ? +b.ts : undefined}
 ];

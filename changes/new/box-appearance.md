@@ -1,0 +1,1 @@
+- **A box can have its own frame.** Under the hood, each box can now carry its own surface (solid, see-through, clear, tint or scrim), edge, title, padding, alignment and accent color, shared by every tile in a stack. Boxes without one look exactly as before. Layouts that carry it share it; the editor controls come next.
