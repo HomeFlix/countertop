@@ -100,4 +100,31 @@ const cb = cases.filter(c => c.busy() === false || !c.current);
 for (const c of cb) assert.equal(select(c).id, ref.beforeInteractionHold(c), "no difference unless the box is in use");
 ok("compared with before: only a box in use differs (keeps its tile, takeover waits); every other case is identical");
 
+// ---- rotation stability (deliberate change): membership changing inside an interval no longer moves the tile on screen
+// Old behavior is shown with the same wall-clock formula the selector used before; the new one keeps a per-box turn memory.
+const oldTurn = (ids, has, now, every) => { const show = ids.filter(has); return show[Math.floor(now / (every * 1000)) % show.length]; };
+{
+  const ids = ["a", "b", "c"], turn = {}, call = (now, has) => select(Object.assign({}, base, { now, has, turn }));
+  const all = () => true, noA = id => id !== "a";
+  // interval 1 (20-40 s) belongs to b. Inside it, "a" runs out of things to show: the wall-clock count shifts to c.
+  assert.equal(call(20000, all).id, "b");
+  assert.equal(oldTurn(ids, noA, 25000, 20), "c", "before: jumped from b to c mid-interval");
+  assert.equal(call(25000, noA).id, "b", "after: b stays until the boundary");
+  assert.equal(call(39000, all).id, "b");
+  // next boundary: wall clock decides again, so screens stay in step
+  assert.equal(call(40000, all).id, "c"); assert.equal(call(60000, all).id, "a");
+  ok("a tile leaving or joining the turns mid-interval does not move the one on screen; the next boundary follows the wall clock");
+  // if the tile on screen is the one that left, the turn moves on straight away
+  const t2 = {}; const c2 = (now, has) => select(Object.assign({}, base, { now, has, turn: t2 }));
+  assert.equal(c2(20000, all).id, "b"); assert.equal(c2(25000, id => id !== "b").id, "c");
+  ok("when the tile showing is the one that left, the box moves on at once");
+  // a second screen that starts mid-interval with no memory follows the wall clock, same as before
+  assert.equal(select(Object.assign({}, base, { now: 25000, turn: {} })).id, "b");
+  ok("a screen with no memory yet follows the wall clock");
+  // intervals and order unchanged over a long run with steady membership
+  const t3 = {};
+  for (let now = 0; now < 600000; now += 1000) assert.equal(select(Object.assign({}, base, { now, turn: t3 })).id, oldTurn(ids, all, now, 20));
+  ok("with steady membership the new rotation equals the old one for ten simulated minutes");
+}
+
 console.log(n + " checks passed");
