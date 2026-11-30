@@ -344,10 +344,47 @@ function stackPick(s, ids){
   if (!show.length) return EDIT.on ? ids[0] : null;
   return show[Math.floor(Date.now() / (Math.max(5, +s.every || 20) * 1000)) % show.length];
 }
+// A box is left alone while someone is using it: a finger on it, a scroll, typing, a "tap again" question waiting
+// for its answer. Neither the timed turns nor "take over" swap the tile under them. When they let go the box waits
+// a few more seconds (every new touch starts that wait over), then goes back to its turns. A tap on the dots still
+// switches at once.
+const STKBUSY = {};          // box id -> {down: a finger is on it, at: last time it was used}
+const STK_WAIT = 8000, STK_STUCK = 60000, STK_TYPING = 5 * 60000;
+function stackUsed(d, down){
+  if (!d || !d.classList || !d.classList.contains("stack")) return;
+  const b = STKBUSY[d.dataset.slot] || (STKBUSY[d.dataset.slot] = {down:false, at:0});
+  b.at = Date.now(); if (down !== undefined) b.down = down;
+}
+function stackBusy(d){
+  const a0 = document.activeElement;
+  if (a0 && a0.tagName === "IFRAME" && d.contains(a0) && a0 !== d._frameSeen){ d._frameSeen = a0; stackUsed(d); }   // the page lost focus to a tile's frame: someone tapped in it
+  else if (!a0 || a0.tagName !== "IFRAME") d._frameSeen = null;
+  const b = STKBUSY[d.dataset.slot], now = Date.now();
+  if (b){
+    if (b.down && now - b.at < STK_STUCK) return true;        // a finger that never lifted (a lost event) doesn't hold the box forever
+    if (now - b.at < STK_WAIT) return true;
+  }
+  const a = document.activeElement;
+  if (a && d.contains(a) && a !== d && now - (b ? b.at : 0) < STK_TYPING && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
+  return !!d.querySelector(".msg.ask, .sbxconf");               // "Tap again to unlock the door" is waiting for its answer
+}
+{
+  const slotOf = e => e.target && e.target.closest ? e.target.closest(".slot.stack") : null;
+  const up = () => { for (const k in STKBUSY) if (STKBUSY[k].down){ STKBUSY[k].down = false; STKBUSY[k].at = Date.now(); } };
+  const opt = {capture:true, passive:true};
+  document.addEventListener("pointerdown", e => stackUsed(slotOf(e), true), opt);
+  document.addEventListener("touchstart", e => stackUsed(slotOf(e), true), opt);
+  for (const t of ["pointerup", "pointercancel", "touchend", "touchcancel"]) document.addEventListener(t, up, opt);
+  for (const t of ["wheel", "scroll", "keydown", "input", "focusin"]) document.addEventListener(t, e => stackUsed(slotOf(e)), opt);
+  // a tap inside a community tile's frame never reaches this page; the page does lose focus to the frame, though
+  window.addEventListener("blur", () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === "IFRAME") stackUsed(a.closest(".slot.stack")); }, 0));
+}
 function stackTick(){
   document.querySelectorAll(".slot.stack").forEach(d => {
     const s = slotById(d.dataset.slot); if (!s) return;
-    const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d), cur = stackPick(s, ids);
+    const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d);
+    let cur = stackPick(s, ids);
+    if (d._cur && d._cur !== cur && !d._pass && !EDIT.on && ids.includes(d._cur) && tileHas(d._cur) && stackBusy(d)) cur = d._cur;
     if (d._cur !== cur || d._cur === undefined){
       const old = d._cur; d._cur = cur;
       ids.forEach(id => MOUNTED[id].classList.toggle("stk-off", id !== cur));
@@ -366,7 +403,7 @@ function stackNext(d){
   const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d); if (ids.length < 2) return;
   const show = ids.filter(tileHas), L = show.length > 1 ? show : ids, i = L.indexOf(d._cur);
   STKPICK[s.id] = {id:L[(i + 1) % L.length], until:Date.now() + Math.max(5, +s.every || 20) * 1000};
-  stackTick();
+  d._pass = true; try{ stackTick(); } finally{ d._pass = false; }
 }
 // called from layout(): build the pages; returns tile id -> the box it lives in
 function cpagesBuild(){
