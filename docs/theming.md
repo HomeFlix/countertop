@@ -18,6 +18,14 @@ Meaningful colors do not follow the theme: green for savings and prices, red for
 
 `tools/dash/style.css` defines semantic tokens on `:root` (and `html.light`): `--text`, `--text-dim`, `--text-faint`, `--surface`, `--surface-line`, `--inset`, `--accent`, the status colors `--ok`, `--info`, `--warn`, `--bad`, and the shape tokens `--font`, `--radius`, `--pad-y`, `--pad-x`, `--gap`, `--shadow`. The older names (`--fg`, `--dim`, `--card`, `--line` and so on) stay as they are, because community tiles and tile designs use them. Use a token instead of a hard-coded color in tile styles. The editor's own controls keep their fixed colors.
 
+## Box appearance
+
+A box can override the theme for its own frame: `surface`, `opacity`, `edge`, `title`, `titleAlign`, `pad`, `align`, `tint` and `accent` (`tools/shared/boxlook.js`; the values are listed in `docs/sharing-layouts.md`). A field left out follows the theme, so a box with none looks exactly as before. The box owns it, so every tile in a stack shares it and a tile taking its turn changes nothing. `BOXLOOK.resolve(appearance, themeValues)` turns it into CSS variables and `data-ap-*` attributes on the box (the dashboard's `boxLook` in `tools/dash/grid.js` applies it, and again whenever the theme changes). Nothing uses `color-mix`: a tint and a scrim are overlays.
+
+Accent, for anything colored with it: **1.** the box's own accent, inside that box; **2.** the theme's accent when "Theme colors win" is on; **3.** a color the tile or its Tile Designer design chose for itself; **4.** the theme's accent. A box accent only replaces the theme's accent: a color a tile chose for itself stays, and so do the meaning colors (ok, warning, alert, rain, live).
+
+Contrast: a tint is eased back until text keeps 4.5:1 on it; a scrim is never lighter than 70%, and its text color is chosen to suit it (light on a dark scrim, dark on a light one) rather than taken from the theme.
+
 ## Track and scrim
 
 Two optional theme colors, both empty (derived) by default so every existing theme looks the same. `track` is the empty part of a bar, ring or arc; derived from the text color (or black/white) at a strength that gives 3:1 on a solid tile. `scrim` is the layer under text on pictures; derived black, which must give 4.5:1 with white text. The resolver returns both (`THEMELIB.resolve`), the dashboard sets `--track` and `--scrim`, and the editor warns when a chosen color misses its ratio. Built-in tiles do not use them yet.

@@ -139,6 +139,7 @@ function themeApply(){
   let ti = $("tinter"); if (!ti){ ti = document.createElement("div"); ti.id = "tinter"; document.body.appendChild(ti); }
   const tint = /^#[0-9a-f]{6}$/i.test(v.tint || "") && v.tintAmt > 0;
   ti.style.background = tint ? v.tint : ""; ti.style.opacity = tint ? Math.min(60, v.tintAmt) / 100 : 0;
+  if (typeof boxLookAll === "function") boxLookAll();      // a box's own look is worked out against the theme
   if (typeof sbxThemeChanged === "function") sbxThemeChanged();
 }
 // an uploaded wallpaper lives on this Countertop's own server; the theme only names it

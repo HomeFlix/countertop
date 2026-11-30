@@ -580,6 +580,32 @@
   html.notitles .card > h3{display:none}
   html.notitles .card .side > h3 > .nm{display:none}            /* Planes keeps its "N within" count, which isn't a title */
   html.clear .card{border-color:transparent}
+  /* Box appearance (tools/shared/boxlook.js): the box's own choices, set as variables and data-ap-* attributes on .slot. A box with none looks as the theme says.
+     :is(.card,[data-mod]) is the tile's root: a framed tile (a card) or one that draws no frame of its own (Clock, Weather, Week ahead), which a box
+     surface or edge gives one (below). */
+  .slot[data-ap-surface]:not([data-ap-surface=clear]):not([data-ap-edge]) > .card{border-color:var(--surface-line)}
+  .slot[data-ap-surface=clear]:not([data-ap-edge]) > .card{border-color:transparent;box-shadow:none}
+  .slot[data-ap-edge] > .card{border-color:var(--surface-line)}
+  .slot[data-ap-surface] > :where([data-mod]:not(.card)),.slot[data-ap-edge] > :where([data-mod]:not(.card)){border-radius:var(--radius);overflow:hidden;padding:var(--pad-y) var(--pad-x)}
+  .slot[data-ap-surface] > :where([data-mod]:not(.card)){background:var(--surface)}
+  .slot[data-ap-edge] > :where([data-mod]:not(.card)){border:var(--border-w) solid var(--surface-line);box-shadow:var(--shadow)}
+  .slot[data-ap-pad] > :where([data-mod]:not(.card)){padding:var(--pad-y) var(--pad-x)}
+  .slot[data-ap-surface=tint] > :is(.card,[data-mod]){background-image:linear-gradient(var(--box-tint),var(--box-tint))}
+  .slot[data-ap-surface=scrim]{color:var(--fg)}
+  .slot[data-ap-edge^=rule] > :is(.card,[data-mod]){border-radius:0}
+  .slot[data-ap-edge=rule-top] > :is(.card,[data-mod]),.slot[data-ap-edge=rule-thick] > :is(.card,[data-mod]){border-top:var(--box-rule-w) solid var(--box-rule)}
+  .slot[data-ap-edge=rule-bottom] > :is(.card,[data-mod]){border-bottom:var(--box-rule-w) solid var(--box-rule)}
+  .slot[data-ap-edge=rule-left] > :is(.card,[data-mod]){border-left:var(--box-rule-w) solid var(--box-rule)}
+  .slot[data-ap-title=hide] > .card > h3{display:none}
+  .slot[data-ap-title=hide] > .card .side > h3 > .nm{display:none}
+  html.notitles .slot[data-ap-title=show] > .card > h3{display:flex}
+  html.notitles .slot[data-ap-title=show] > .card .side > h3 > .nm{display:inline}
+  .slot[data-ap-ta=left] > .card > h3{justify-content:flex-start;text-align:left}
+  .slot[data-ap-ta=center] > .card > h3{justify-content:center;text-align:center}
+  .slot[data-ap-ta=right] > .card > h3{justify-content:flex-end;text-align:right}
+  .slot[data-ap-align=top] > :is(.card,[data-mod]){justify-content:flex-start;align-content:start}
+  .slot[data-ap-align=middle] > :is(.card,[data-mod]){justify-content:center;align-content:center}
+  .slot[data-ap-align=bottom] > :is(.card,[data-mod]){justify-content:flex-end;align-content:end}
   html.light{--ic-sun:#b36b00;--ic-moon:#6b4fc2;--ic-rain:#1f6fc2;--ic-bolt:#a86a00;--ic-snow:#2d79b5;--ic-sunrise:#b34f00;--ic-sunset:#b8420f;--ic-hot:#c0392b;--track:rgba(0,0,0,.56);--fg:#1a1f26;--fg2:#2b333d;--fg3:#4a5461;--dim:#4a5461;--faint:#7b8591;--line:rgba(0,0,0,.09);--inset:rgba(0,0,0,.05);--ok:#146a2b;--info:#1a5fa6;--warn:#8f4b00;--bad:#b3261e;--shadow:0 4px 18px rgba(0,0,0,.12)}
   html.light .m-stage,html.light .m-team,html.light .m-photos,html.tcol .m-stage,html.tcol .m-team,html.tcol .m-photos{--fg:#e9ecf1;--fg2:#d5dbe3;--fg3:#c3cad3;--dim:#a9b1bb;--faint:#6b737e;--text:#e9ecf1;--text-dim:#a9b1bb;--text-faint:#6b737e;--ok:#9be38f;--info:#8fc3ff;--warn:#ffc850;--bad:#ff8a80;--ic-sun:#ffc857;--ic-moon:#c6b6ff;--ic-rain:#6cb6ff;--ic-bolt:#ffd84d;--ic-snow:#bfe3ff;--ic-sunrise:#ffab5c;--ic-sunset:#ff9b73;--ic-hot:#ff8a80;color:#e9ecf1}
   /* line icons (tools/shared/icons.js): sized to the text, in its color; Accent line and Selective color tint them */

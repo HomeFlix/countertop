@@ -35,6 +35,16 @@ A box can also be a **context box**, which stays on one tile and changes only wh
 - `rest`: positions of tiles flagged *only show when active or scheduled*. Such a tile is skipped in the turns and at rest, but a takeover, an open time window or a pick by hand still shows it. Works in boxes that take turns too.
 - `ev`: the box's real turn length in seconds. A context box is written with `every: 600` so that an older Countertop, which doesn't know context boxes, turns slowly; `ev` carries the real value and is read back, so sharing a box never changes the interval you set.
 
+A box can also carry its own frame look, `appearance`, one object with optional fields (a file without it follows the theme, and an older Countertop ignores it):
+
+- `surface`: `solid`, `see-through`, `clear`, `tint` or `scrim`. `opacity`: 0 to 100, for `see-through` (10 to 100), `tint` (10 to 100) and `scrim` (70 to 100); ignored for `solid` and `clear`.
+- `edge`: `none`, `hairline`, `outline`, `soft`, `rule-top`, `rule-bottom`, `rule-left` or `rule-thick`.
+- `title`: `show` or `hide`. `titleAlign`: `left`, `center` or `right`.
+- `pad`: `compact`, `roomy` or `none` (`none` is not used in a box that holds an input list). `align`: `top`, `middle` or `bottom`.
+- `tint` and `accent`: `#rrggbb` colors. The accent colors this box only, and replaces the theme's accent inside it.
+
+Every tile in a stacked box shares the box's appearance. A value that isn't one of these is dropped when the file is opened.
+
 Tiles are named by position so the settings follow the new tiles when a layout is put on a screen, copied or duplicated; a position that is out of range is ignored.
 
 ## What is left out

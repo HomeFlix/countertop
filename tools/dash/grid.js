@@ -298,7 +298,7 @@ function gridEl(sec, pg){
   for (const sl of slots){
     const d = document.createElement("div"); d.className = "slot"; d.dataset.slot = sl.id;
     if (FITOBS) FITOBS.observe(d);
-    placeSlot(d, sl, pg); g.appendChild(d);
+    placeSlot(d, sl, pg); boxLook(d, sl); g.appendChild(d);
     boxes.set(sl, d);
     const L = live(sl);
     L.forEach(id => { SLOT[id] = d; });
@@ -330,6 +330,18 @@ function portraitFlow(g){
     style.setProperty("--portrait-row", y + 1);
   }));
 }
+// the box's own frame look (appearance: surface, edge, title, padding, align, tint, accent), set on the box so every tile in a stack shares it
+// and a tile taking its turn changes nothing (tools/shared/boxlook.js). A box with none follows the theme, exactly as before.
+function boxLook(d, s){
+  const o = BOXLOOK.apply(d, s.appearance, THEMEV, {input:smods(s).some(id => ["list", "daily"].includes((MODULES[id] || {}).type))}), sig = JSON.stringify([o.vars, o.attrs]);
+  // a look that changes under tiles already drawn (a theme switch, an edit) changes the room they have: fit them again
+  if (d._ap !== undefined && d._ap !== sig) for (const el of d.children){
+    const m = MODULES[el.dataset.mod]; if (!m || el.hidden) continue;
+    if (m.card){ if (!m.noFit) cardFit(el); } else { el._fit = null; slotFit(el, m); }
+  }
+  d._ap = sig;
+}
+function boxLookAll(){ document.querySelectorAll(".slot[data-slot]").forEach(d => { const s = slotById(d.dataset.slot); if (s) boxLook(d, s); }); }
 function slotById(id){ for (const p of pgItems()) for (const s of p.slots || []) if (s.id === id) return s; return null; }
 // Tiles in one box take turns. A tile with nothing to show (has() false) skips its turn; a tile whose
 // "take over" setting is on and that matters right now (urgent()) keeps the box until it doesn't.
