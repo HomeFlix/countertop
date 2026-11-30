@@ -39,14 +39,18 @@ async function main() {
 
     const slot = id => page.locator('.slot[data-slot="' + id + '"]');
     const skew = ms => page.evaluate(ms => { window.__skew += ms; stackTick(); }, ms);
-    const state = id => page.evaluate(id => { const d = document.querySelector('.slot[data-slot="' + id + '"]'), s = slotById(id);
+    // redraw first, in the same step: the box only redraws on its tick, so without this a turn boundary the real clock
+    // crossed since the last tick makes "showing" and "the clock's pick" differ for a reason that has nothing to do with being held
+    const state = id => page.evaluate(id => { stackTick(); const d = document.querySelector('.slot[data-slot="' + id + '"]'), s = slotById(id);
       const ids = live(s).filter(t => MOUNTED[t] && MOUNTED[t].parentNode === d); return { cur: d._cur, pick: stackPick(s, ids) }; }, id);
     // move time along in whole turns (5 s each) until the clock's pick is another tile than the one showing
     const untilPickDiffers = async (id) => { for (let i = 0; i < 4; i++) { const st = await state(id); if (st.cur !== st.pick) return st; await skew(5000); } throw new Error("pick never differed"); };
 
     // 1. nothing is happening: the turns rotate as before
-    let st = await state("s1"); await skew(5000);
-    assert.notEqual((await state("s1")).cur, st.cur, "an untouched box rotates");
+    // a turn boundary the real clock crosses while the test talks to the page can swallow one 5 s step: allow a second
+    let st = await state("s1"), rotated = false;
+    for (let i = 0; i < 3 && !rotated; i++) { await skew(5000); rotated = (await state("s1")).cur !== st.cur; }
+    assert.ok(rotated, "an untouched box rotates");
     console.log("✓ an untouched box rotates as before");
 
     // 2. a finger down holds the box, however long; lifting starts the wait
@@ -54,7 +58,7 @@ async function main() {
     await page.mouse.move(box.x + 30, box.y + 30); await page.mouse.down();
     await skew(0); const held = await state("s1");
     st = await untilPickDiffers("s1"); await skew(10000);
-    assert.equal((await state("s1")).cur, held.cur, "held under a finger"); assert.notEqual((await state("s1")).pick, held.cur);
+    st = await untilPickDiffers("s1"); assert.equal(st.cur, held.cur, "held under a finger, though the turns have moved on");
     await page.mouse.up();
     await skew(3000); assert.equal((await state("s1")).cur, held.cur, "still held just after letting go");
     await skew(15000); await skew(5000);
