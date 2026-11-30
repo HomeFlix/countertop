@@ -337,12 +337,8 @@ function slotById(id){ for (const p of pgItems()) for (const s of p.slots || [])
 // "take over" setting is on and that matters right now (urgent()) keeps the box until it doesn't.
 const STKPICK = {};          // box id -> {id, until}: a tile picked by tapping the dots stays up for one turn
 function stackPick(s, ids){
-  if (EDIT.on && EDIT.sel === s.id && ids.includes(EDIT.tile)) return EDIT.tile;
-  const mp = STKPICK[s.id]; if (mp && Date.now() < mp.until && ids.includes(mp.id)) return mp.id;
-  const urg = ids.find(tileUrgent); if (urg) return urg;
-  const show = ids.filter(tileHas);
-  if (!show.length) return EDIT.on ? ids[0] : null;
-  return show[Math.floor(Date.now() / (Math.max(5, +s.every || 20) * 1000)) % show.length];
+  return stackSelect({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
+    manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent}).id;
 }
 // A box is left alone while someone is using it: a finger on it, a scroll, typing, a "tap again" question waiting
 // for its answer. Neither the timed turns nor "take over" swap the tile under them. When they let go the box waits
@@ -383,8 +379,8 @@ function stackTick(){
   document.querySelectorAll(".slot.stack").forEach(d => {
     const s = slotById(d.dataset.slot); if (!s) return;
     const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d);
-    let cur = stackPick(s, ids);
-    if (d._cur && d._cur !== cur && !d._pass && !EDIT.on && ids.includes(d._cur) && tileHas(d._cur) && stackBusy(d)) cur = d._cur;
+    const cur = stackSelect({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
+      manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => stackBusy(d), pass:d._pass}).id;
     if (d._cur !== cur || d._cur === undefined){
       const old = d._cur; d._cur = cur;
       ids.forEach(id => MOUNTED[id].classList.toggle("stk-off", id !== cur));
