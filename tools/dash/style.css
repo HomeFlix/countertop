@@ -366,6 +366,9 @@
   .stkdots:active{background:rgba(255,255,255,.08)}
   .stkdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
   .stkdots i.on{background:rgba(255,255,255,.85)}
+  .slot.stk-alert .stkdots::after{content:"";align-self:center;width:8px;height:8px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 1px rgba(0,0,0,.4);animation:stkalert 1.6s ease-in-out infinite}   /* something is waiting to take over this box */
+  @keyframes stkalert{50%{opacity:.35}}
+  html.still .slot.stk-alert .stkdots::after{animation:none}
   /* portrait: a page arranged for portrait uses a 32x48 grid; one that isn't (.pflow) is arranged automatically, in rows */
   body.portrait .cgrid{grid-template-columns:repeat(32,minmax(0,1fr));grid-template-rows:repeat(48,minmax(0,1fr))}
   .cgrid > .slot.off{display:none}

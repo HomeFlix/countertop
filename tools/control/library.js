@@ -264,7 +264,7 @@ function libPack(p, look, name, desc){
       return o;
     });
     const b = {x:sl.x, y:sl.y, w:sl.w, h:sl.h, tiles};
-    Object.assign(b, BOX.pack(sl, tiles.length));      // every, portrait place, left off landscape, text size: see shared/boxfields.js
+    Object.assign(b, BOX.pack(sl, tiles.length, smods(sl).filter(id => tileList().some(t => t.id === id))));      // every, portrait place, left off landscape, text size: see shared/boxfields.js
     return b;
   });
   const lk = themePortable(look || {});
