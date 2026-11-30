@@ -1,0 +1,1 @@
+- **Steadier stack rotation.** In a box of stacked tiles that take turns, when a tile runs out of things to show (or gains something) partway through an interval, the tile on screen now stays until the next turn instead of jumping to another one. Turn times and order are unchanged, and screens showing the same box still change together at each boundary.

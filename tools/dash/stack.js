@@ -7,7 +7,9 @@
 //   2. A tile picked by tapping the dots stays up for one turn (until its time runs out).
 //   3. The first tile, in stack order, that takes the box over and matters right now (urgent).
 //   4. Otherwise the tiles that have something to show take turns, by the wall clock: every N seconds
-//      (minimum 5, default 20) the next one, so screens showing the same box stay in step.
+//      (minimum 5, default 20) the next one, so screens showing the same box stay in step. The turn is settled when an
+//      interval starts: if tiles come or go inside it (one runs out of things to show, or gains some) and the tile
+//      showing is still among them, it stays until the next boundary instead of the count shifting under it.
 //   5. Nothing to show: no tile (the box stays empty), except while editing, which shows the first.
 // Then, unless the pick was forced by editing or the dots: a box that is in use keeps the tile it is showing.
 //
@@ -24,6 +26,8 @@
 //   has/urgent  does the tile have something to show / does it take over now
 //   current  the tile showing now (undefined before the first pass); busy() says whether someone is using the box
 //   pass     true for a deliberate switch (the dots), which ignores busy
+//   turn     optional memory for a box that takes turns ({} to start, kept by the caller between calls; updated here).
+//            Without it every call follows the wall clock alone.
 //   rest     tiles flagged "only show when active or scheduled": left out of the turns (and of resting), but still
 //            shown by a takeover, an open window or a pick. Absent: every tile that has something to show takes turns.
 // returns {id, why}; why is one of: edit, manual, urgent, turns, none, hold (context boxes add window, rest, and
@@ -40,7 +44,12 @@ function stackSelect(c){
     else {
       const show = ids.filter(id => c.has(id) && !(c.rest && c.rest.includes(id)));
       if (!show.length){ id = c.editing ? ids[0] : null; why = "none"; }
-      else { id = show[Math.floor(c.now / every) % show.length]; why = "turns"; }
+      else {
+        const slot = Math.floor(c.now / every), t = c.turn;
+        if (t && t.slot === slot && show.includes(t.id)) id = t.id;
+        else { id = show[slot % show.length]; if (t){ t.slot = slot; t.id = id; } }
+        why = "turns";
+      }
     }
   }
   // someone is using the box: it keeps the tile it shows, for the turns and for a takeover alike

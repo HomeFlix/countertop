@@ -342,6 +342,7 @@ const STKPICK = {};          // box id -> {id, until}: a tile picked by tapping 
 function stackBox(s, d){
   const o = {rest:Array.isArray(s.rest) && s.rest.length ? s.rest : undefined};
   if (s.mode === "ctx"){ o.mode = "ctx"; o.primary = s.primary; o.signal = tileSignal; if (d) o.state = d._stk || (d._stk = {}); }
+  else if (d) o.turn = d._turn || (d._turn = {});    // which tile this interval's turn settled on, so a change in who has something to show waits for the next one
   return o;
 }
 function stackPick(s, ids){
