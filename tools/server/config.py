@@ -46,6 +46,8 @@ SCHEMA = {
         "holiday": {"type": "bool", "label": "Holiday colors", "default": False},
         "textColor": {"type": "color", "label": "Text color (empty: automatic, from Light or dark)", "default": ""},
         "bigColor": {"type": "color", "label": "Big numbers color (empty: same as the text)", "default": ""},
+        "track": {"type": "color", "label": "Track color: the empty part of bars and rings (empty: derived from the text)", "default": ""},
+        "scrim": {"type": "color", "label": "Scrim color: the layer that keeps text readable over pictures (empty: black)", "default": ""},
         "themeWins": {"type": "bool", "label": "Theme colors win over tile colors", "default": False},
         "tiles": {"type": "choice", "label": "Tiles", "choices": ["Solid", "See-through", "Clear"], "default": "Solid"},
         "opacity": {"type": "int", "label": "See-through tiles: how solid (%)", "default": 60, "min": 10, "max": 100},
