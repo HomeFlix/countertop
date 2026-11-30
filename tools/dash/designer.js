@@ -346,7 +346,10 @@ function panelDesign(){
   return h;
 }
 // the tile's ready-made styles (one "Standard" for a type without a style setting)
-const presetsOf = m => (((m.settings || {}).style || {}).choices || ["Standard"]);
+// "Follow theme" is not one of the looks a design can start from: presetsOf lists the real ones
+const presetsOf = m => { const c = FAMILYLIB.real((m.settings || {}).style); return c.length ? c : ["Standard"]; };
+// the style a tile draws now: what was picked, or, on Follow theme, the look the theme's family asks for (resolved each time, never saved)
+const styleOf = m => FAMILYLIB.resolve((m.settings || {}).style, m.s.style, THEMEV.tileStyle, designOf(m)).style;
 function designAct(a, el){
   const v = el && el.dataset.v;
   if (a === "dznew") return designStart(EDIT.tile, true);

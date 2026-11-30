@@ -1,0 +1,1 @@
+- **Tile style families (groundwork).** A theme can now recommend how tiles present their information: Standard (as always, and what every existing theme is), Editorial or Instrument, and tiles will be able to follow it with a new **Follow theme** style. Nothing on screen changes yet; the tile styles that use it come next.

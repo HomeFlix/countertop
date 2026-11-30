@@ -40,6 +40,18 @@ Emoji with no icon (holiday and food emoji, flags) are in `DROP`: the line modes
 
 Community tiles can match the style: the theme they receive has an `icons` value (`emoji`, `symbols`, `line`, `accent`, `color` or `none`), which the frame also sets as `data-icons` on its root element. It is additive and carries nothing else.
 
+## Tile style families and Follow theme
+
+A theme can say how information is *presented*, not just how it is coloured: its `tileStyle` is **Standard** (what Countertop has always drawn, and what every existing theme is), **Editorial** (quiet and typographic: tables, rules, headlines) or **Instrument** (gauges, range bars, rings, timelines). A theme with no `tileStyle` is Standard. The theme editor gets a **Tile styles** row on its Surfaces tab (hidden until a built-in tile offers Follow theme, `FAMILYLIB.SHOWN`), and the dashboard sets `data-family` (`standard`, `editorial` or `instrument`) on the page.
+
+A tile that offers several looks lists them in its `style` setting. When that list contains **Follow theme**, the tile can take the look its theme's family asks for; the tile declares its answers next to the list (`fam:{editorial:"Table", instrument:"Range bars"}`), and a family it has no answer for gets the tile's usual look, so Standard changes nothing. Precedence, in `FAMILYLIB.resolve` (`tools/shared/families.js`):
+
+1. a saved **Tile Designer design** keeps the tile;
+2. an **explicit style** someone picked wins over the theme;
+3. **Follow theme** takes the family's answer.
+
+The resolved style is only ever drawn. It is never saved over Follow theme, so a theme change, or a schedule that switches themes, restyles those tiles, and a shared layout shares "Follow theme", not whatever it resolved to. The tile editor shows what it means ("Follow theme: Range bars"). Tiles whose style list doesn't include Follow theme (Clock and Weather today) are untouched. This is the groundwork: no built-in tile offers Follow theme yet, so nothing on screen changes. `tests/families-check.js` and `tests/families-browser-check.js` cover it.
+
 ## Theme options
 
 A theme carries these settings besides its colors (all in `THEMELIB.BASE`; `THEMELIB.tokens(values)` turns them into the tokens above, and the dashboard and the Controls previews both use it):

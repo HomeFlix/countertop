@@ -127,6 +127,13 @@ class IconPreference(unittest.TestCase):
         self.assertIn("Line", ct.SCHEMA["look"]["settings"]["icons"]["choices"])
         self.assertIn("Follow theme", ct.SCHEMA["general"]["settings"]["emoji"]["choices"])
 
+    def test_the_tile_style_family_is_a_look_setting_that_defaults_to_standard(self):
+        # no config step: an older file has no tileStyle, and the default is today's look
+        s = ct.SCHEMA["look"]["settings"]["tileStyle"]
+        self.assertEqual(s["default"], "Standard")
+        self.assertEqual(s["choices"], ["Standard", "Editorial", "Instrument"])
+        self.assertEqual(ct.config_load()["modules"].get("look", {}).get("settings", {}).get("tileStyle", "Standard"), "Standard")
+
 
 class DamagedFile(unittest.TestCase):
     def test_damaged_file_is_kept_and_last_backup_restored(self):

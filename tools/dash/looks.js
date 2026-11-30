@@ -110,6 +110,7 @@ function themeApply(){
   const r = THEMELIB.resolve(v);
   R.classList.toggle("light", r.light);
   R.classList.toggle("notitles", v.titles === false);
+  R.dataset.family = FAMILYLIB.family(v.tileStyle).toLowerCase();      // standard | editorial | instrument: the tile style family (tools/shared/families.js)
   if (v.accent) st.setProperty("--accent", v.accent);
   if (r.light) st.setProperty("--on-accent", r.onAccent); else st.removeProperty("--on-accent");      // text on the accent: dark themes keep white
   // Text color: every tile's text, with the dimmer lines a faded version of it. Empty = automatic (from Light or dark).

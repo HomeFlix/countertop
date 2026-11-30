@@ -34,7 +34,7 @@ Tile("weather", {
 
   render(el){
     if (designed(this)) return designRender(el, this);
-    const j = STATE.wx, s = this.s, st = slug(s.style);
+    const j = STATE.wx, s = this.s, st = slug(styleOf(this));
     if (!j){ el.innerHTML = '<div class="m-weather"><div class="m" data-part="msg">' + tr(STATE.noLoc ? "Set your location in Setup to see the weather" : STATE.wxErr ? "Weather unavailable" : "Loading weather…") + '</div></div>'; return; }
     const cur = j.current, dd = j.daily, w = wx(cur.weather_code, cur.is_day === 0);
     const parts = [], P = (id, h) => '<span data-part="' + id + '">' + h + '</span>';

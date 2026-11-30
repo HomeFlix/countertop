@@ -51,6 +51,10 @@ async function main() {
       const withIcons = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { icons: "Line" }) }));
       const badIcons = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { icons: "Follow theme" }) }));
       out.icons = { old: th.values.icons, kept: withIcons.values.icons, bad: badIcons.values.icons };
+      // the same for the family of tile styles: absent in an old theme (so Standard, today's look), kept when valid, dropped when not
+      const withFam = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { tileStyle: "Instrument" }) }));
+      const badFam = themeRead(Object.assign(JSON.parse(theme), { values: Object.assign(JSON.parse(theme).values, { tileStyle: "Follow theme" }) }));
+      out.family = { old: th.values.tileStyle, kept: withFam.values.tileStyle, bad: badFam.values.tileStyle };
       return out;
     }, files);
 
@@ -85,6 +89,7 @@ async function main() {
     assert.equal(r.theme.values.tiles, "See-through");
     assert.equal(r.theme.values.opacity, 70);
     assert.deepEqual(r.icons, { old: undefined, kept: "Line", bad: undefined }, "a v0.8.3 theme has no icon recommendation (so it follows the default, color emoji); new ones keep it");
+    assert.deepEqual(r.family, { old: undefined, kept: "Instrument", bad: undefined }, "a v0.8.3 theme has no tile style family (so Standard); new ones keep a valid one");
     console.log("✓ the v0.8.3 layout and theme files open with their boxes, places, rotation and colors");
     assert.deepEqual(errors, [], "page errors");
   });

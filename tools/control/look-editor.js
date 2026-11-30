@@ -3,7 +3,7 @@
    it follows the draft), every choice is something you can see, and each tab can go back to how the theme was with Reset. */
 const LTABS = [["colors", "Colors"], ["type", "Type"], ["surface", "Surfaces"], ["space", "Spacing"], ["bg", "Background"], ["fx", "Effects"]];
 const LTAB_KEYS = {colors:["mode", "accent", "holiday", "textColor", "bigColor", "track", "scrim", "themeWins"], type:["fontBody", "fontDisplay", "textScale", "icons"],
-  surface:["tiles", "opacity", "surface", "shape", "titles"], space:["density"], bg:["bg", "bgColor", "gradient", "texture", "wallpaper", "album", "photoEvery", "tint", "tintAmt", "dim"], fx:["fx", "fxPick"]};
+  surface:["tiles", "opacity", "surface", "shape", "titles", "tileStyle"], space:["density"], bg:["bg", "bgColor", "gradient", "texture", "wallpaper", "album", "photoEvery", "tint", "tintAmt", "dim"], fx:["fx", "fxPick"]};
 let LTAB = "colors";
 const PALETTES = [["Sage", {mode:"Light", accent:"#56703b", bgColor:"#dce4cf"}], ["Sand", {mode:"Light", accent:"#a2662f", bgColor:"#efe6d6"}], ["Slate", {mode:"Dark", accent:"#7fa6c9", bgColor:"#1b222b"}],
   ["Plum", {mode:"Dark", accent:"#c58bff", bgColor:"#1d1426"}], ["Ocean", {mode:"Dark", accent:"#5fd3c4", bgColor:"#0e2530"}], ["Ember", {mode:"Dark", accent:"#ff9f5a", bgColor:"#241512"}]];
@@ -84,6 +84,8 @@ function lookTabs(id, v, A){
       (v.tiles === "See-through" ? row({t:"How solid", sub:"10% is almost clear", post:range("opacity", 10, 100, 5)}) : ""));
     h += sec("Edges", '<div class="opts">' + Object.keys(THEMELIB.SURFACES).map(n => choice("surface", n, n, THEMELIB.SURFACES[n].note, '<span class="sample sf sf-' + n.toLowerCase() + (r.light ? " light" : "") + '"><i></i></span>')).join("") + '</div>');
     h += sec("Corners", '<div class="opts">' + Object.keys(THEMELIB.SHAPES).map(n => choice("shape", n, n, "", '<span class="sample sh"><i style="border-radius:' + SHAPE_R[n] + '"></i></span>')).join("") + '</div>');
+    if (FAMILYLIB.SHOWN) h += sec("Tile styles", '<div class="opts">' + FAMILYLIB.FAMILIES.map(n => choice("tileStyle", n, n, FAMILYLIB.NOTES[n])).join("") + '</div>',
+      "Tiles set to Follow theme take their look from this. Tiles with a style of their own keep it, and your own designs always win.");
     h += sec("Titles", row({t:"Tile titles", sub:"The small heading on each tile", post: sw(v.titles !== false, A + ' data-lk="titles" data-lb="1"')}));
   }
   if (LTAB === "space"){

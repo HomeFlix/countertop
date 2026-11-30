@@ -68,6 +68,7 @@ jobs:
           node tests/radar-motion-check.js
           node tests/stack-selector-check.js
           node tests/icons-map-check.js
+          node tests/families-check.js
           node tests/stack-context-check.js
 
   pages:
@@ -104,6 +105,7 @@ jobs:
               node tests/compat-fixtures-check.js
               node tests/icons-off-check.js
               node tests/icons-check.js
+              node tests/families-browser-check.js
               node tests/radar-forecast-check.js
               node tests/stack-interaction-check.js
               node tests/stack-context-page-check.js

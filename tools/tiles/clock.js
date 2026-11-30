@@ -52,7 +52,7 @@ Tile("clock", {
 
   render(el){
     if (designed(this)) return designRender(el, this);
-    const d = new Date(), s = this.s, st = slug(s.style);
+    const d = new Date(), s = this.s, st = slug(styleOf(this));
     const key = [st, s.font, s.size, s.align, s.color, s.date].join("|");
     if (!el.querySelector(":scope > .m-clock") || el._k !== key){
       el._k = key; el._c = false;

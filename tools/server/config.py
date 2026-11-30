@@ -57,6 +57,7 @@ SCHEMA = {
         "bgColor": {"type": "color", "label": "Background color", "default": "#0a0c0f"},
         "dim": {"type": "int", "label": "Dim the screen (%)", "default": 0, "min": 0, "max": 80},
         "fx": {"type": "choice", "label": "Effects", "choices": ["On", "Off"], "default": "On"},
+        "tileStyle": {"type": "choice", "label": "Tile styles this theme recommends (tiles set to Follow theme take their look from it)", "choices": ["Standard", "Editorial", "Instrument"], "default": "Standard"},
         "icons": {"type": "choice", "label": "Icons this theme recommends (a choice in Settings → Icons other than Follow theme wins)", "choices": ["Emoji", "Simple symbols", "Line", "Accent line", "Selective color", "No emoji"], "default": "Emoji"},
         "fontBody": {"type": "choice", "label": "Text font", "choices": ["System", "Nunito", "Outfit", "Space Grotesk", "Fraunces"], "default": "System"},
         "fontDisplay": {"type": "choice", "label": "Big numbers font (Default: each tile's own)", "choices": ["Default", "System", "Outfit", "Bebas Neue", "DM Serif Display", "Fraunces", "JetBrains Mono", "Nunito", "Space Grotesk"], "default": "Default"},
