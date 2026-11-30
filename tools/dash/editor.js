@@ -635,17 +635,17 @@ function duplicateBox(s, toName){
   const [mw, mh] = bmin(s), {o, R} = newSpot(pg, [g.w, g.h, mw, mh]);
   if (!R){ flash(toName ? "No room left on " + pageName(pg) + ": make a box there smaller first" : "No room left on this page: make a box smaller first"); return; }
   remember();
+  const nw = {};
   const ids = live(s).map(oldId => {
     const src = tileItem(oldId); if (!src) return null;
     const tid = src.type + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const copy = JSON.parse(JSON.stringify(src)); copy.id = tid;
-    tileItems().push(copy); tileMount(copy); refeed(tid);
+    tileItems().push(copy); tileMount(copy); refeed(tid); nw[oldId] = tid;
     return tid;
   }).filter(Boolean);
   const b = newBox(pg, R, [g.w, g.h, mw, mh], o);
   setSmods(b, ids);
-  if (s.every) b.every = s.every;
-  if (s.ts) b.ts = s.ts;
+  BOX.copy(b, s, id => nw[id] || null, true);
   if (toName){ EDIT.panel = null; relayout(); flash("Copied " + boxName(b) + " to " + pageName(pg), true); return; }
   EDIT.sel = b.id; EDIT.tile = ids[0] || null; EDIT.panel = null;
   relayout();
