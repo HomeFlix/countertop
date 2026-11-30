@@ -305,7 +305,7 @@ function gridEl(sec, pg){
     const L = live(sl);
     L.forEach(id => { SLOT[id] = d; });
     if (!L.length) d.classList.add("empty");
-    if (L.length > 1){ d.classList.add("stack"); const dots = document.createElement("div"); dots.className = "stkdots"; dots.innerHTML = L.map(() => "<i></i>").join(""); d.appendChild(dots);
+    if (L.length > 1){ d.classList.add("stack"); if (sl.mode === "ctx") d.classList.add("ctxbox"); const dots = document.createElement("div"); dots.className = "stkdots"; dots.innerHTML = L.map(() => "<i></i>").join(""); d.appendChild(dots);
       dots.addEventListener("click", e => { if (EDIT.on) return; e.stopPropagation(); stackNext(d); }); }
   }
   g._slots = slots; g._boxes = boxes; g._pg = pg;
@@ -315,7 +315,7 @@ function gridEl(sec, pg){
 }
 // Portrait: a box with nothing to show right now (say, radar waiting for rain) gives its row to the others
 function slotShowing(d){
-  return EDIT.on || !d.querySelector(":scope > [data-mod]") ||
+  return EDIT.on || d.classList.contains("ctxbox") || !d.querySelector(":scope > [data-mod]") ||
     [...d.children].some(c => c.dataset.mod && !c.hidden && !c.classList.contains("stk-off"));
 }
 function portraitFlow(g){
@@ -336,9 +336,17 @@ function slotById(id){ for (const p of pgItems()) for (const s of p.slots || [])
 // Tiles in one box take turns. A tile with nothing to show (has() false) skips its turn; a tile whose
 // "take over" setting is on and that matters right now (urgent()) keeps the box until it doesn't.
 const STKPICK = {};          // box id -> {id, until}: a tile picked by tapping the dots stays up for one turn
+// What the selector needs to know about a box beyond its tiles: its mode, primary and flagged tiles. A box that takes turns
+// (the default, and every box from before context boxes) passes none of it, and a tile flagged "only when active or
+// scheduled" is then simply left out of the turns. d is the box's element, which keeps its settling memory (stack.js, ctxSelect).
+function stackBox(s, d){
+  const o = {rest:Array.isArray(s.rest) && s.rest.length ? s.rest : undefined};
+  if (s.mode === "ctx"){ o.mode = "ctx"; o.primary = s.primary; o.signal = tileSignal; if (d) o.state = d._stk || (d._stk = {}); }
+  return o;
+}
 function stackPick(s, ids){
-  return stackSelect({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
-    manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent}).id;
+  return stackSelect(Object.assign({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
+    manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent}, stackBox(s))).id;
 }
 // A box is left alone while someone is using it: a finger on it, a scroll, a field with the cursor or unsent text in it,
 // a "tap again" question waiting for its answer. Neither the timed turns nor "take over" swap the tile under them
@@ -348,8 +356,10 @@ function stackTick(){
   document.querySelectorAll(".slot.stack").forEach(d => {
     const s = slotById(d.dataset.slot); if (!s) return;
     const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d);
-    const cur = stackSelect({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
-      manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => stackBusy(d, ids), pass:d._pass}).id;
+    const r = stackSelect(Object.assign({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
+      manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => stackBusy(d, ids), pass:d._pass}, stackBox(s, d)));
+    const cur = r.id;
+    d.dataset.why = r.why; d.dataset.live = r.live ? "1" : ""; d.classList.toggle("stk-alert", !!r.alert);
     if (d._cur !== cur || d._cur === undefined){
       const old = d._cur; d._cur = cur;
       ids.forEach(id => MOUNTED[id].classList.toggle("stk-off", id !== cur));
@@ -366,8 +376,9 @@ function stackTick(){
 function stackNext(d){
   const s = slotById(d.dataset.slot); if (!s) return;
   const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d); if (ids.length < 2) return;
-  const show = ids.filter(tileHas), L = show.length > 1 ? show : ids, i = L.indexOf(d._cur);
-  STKPICK[s.id] = {id:L[(i + 1) % L.length], until:Date.now() + Math.max(5, +s.every || 20) * 1000};
+  // a context box is reached by hand whatever it has to show (it may be empty at rest), and a pick holds for a minute
+  const ctx = s.mode === "ctx", show = ids.filter(tileHas), L = !ctx && show.length > 1 ? show : ids, i = L.indexOf(d._cur);
+  STKPICK[s.id] = {id:L[(i + 1) % L.length], until:Date.now() + (ctx ? STK.HOLD : Math.max(5, +s.every || 20) * 1000)};
   d._pass = true; try{ stackTick(); } finally{ d._pass = false; }
 }
 // called from layout(): build the pages; returns tile id -> the box it lives in

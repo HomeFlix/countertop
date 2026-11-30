@@ -141,6 +141,7 @@ A community tile is the same `Tile("<id>", {...})` code, run in a sandboxed fram
 - **Personal data or the internet, never both.** A tile whose `feeds` include `events`, `notes`, `photos` or `sales` gets no `hosts`, whatever its file says. Even so, these tiles are reviewed and contained, not sealed: a frame can still send one request by loading another page, and the dashboard removes a frame that does.
 - `taps: true` lets taps and form submits reach `tap` and `submit`; never while the screen is being edited or previewed.
 - `has()` and `urgent()` are asked inside the frame after every draw and every change, and the box remembers the answer.
+- A box that stays on one tile (a context box) reads each tile as a signal, `{urgent, reason}`: `urgent` is `urgent()` while the tile's *take over* setting is on, and a tile that defines `signal()` supplies the same two values itself. Nothing in the box assumes a fixed list of tile types. A tile that took the box over keeps it for at least 20 seconds even if its signal clears sooner; for that time it should draw its resting look, not the alert (the box tells the tile through `data-live` on the box while the signal is on).
 - `this.act` is refused: a community tile can't send actions. A tile that works things in the house is a control tile (below).
 - Frames can't hold frames, objects or embeds, and WebRTC is removed before the tile's code runs.
 - A screen runs at most 6 community tiles at once, only for the page that's showing. A 7th waits, and its box says why.
