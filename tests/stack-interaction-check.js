@@ -1,7 +1,9 @@
 // A box of stacked tiles must not swap the tile under someone's hand: not for its timed turns and not for a tile that
 // takes the box over. A finger on the box, a scroll, typing, a "tap again" question waiting for an answer, or a tap in a
-// community tile's frame holds it; a few seconds after the last touch it goes back to its turns. A tap on the dots still
-// switches at once. Time is moved forward in the page instead of waiting.
+// community tile's frame holds it. Each of those lasts as long as the thing that started it (no clock): a finger until it
+// lifts, a field until it loses the cursor and holds no unsent text, a question until it is answered. A few seconds after
+// the last touch it goes back to its turns. A tap on the dots still switches at once. A scheduled theme change, which
+// reloads the dashboard, waits for the same things. Time is moved forward in the page instead of waiting.
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/stack-interaction-check.js
 const fs = require("node:fs");
 const path = require("node:path");
@@ -59,20 +61,45 @@ async function main() {
     st = await state("s1"); assert.equal(st.cur, st.pick, "back on its turns after the wait");
     console.log("✓ a finger on the box holds it, then it resumes after a grace period");
 
-    // 3. a finger that never lifts doesn't hold the box for ever
-    await page.mouse.down(); await skew(0); await untilPickDiffers("s1"); await skew(70000); await skew(5000);
-    st = await state("s1"); assert.equal(st.cur, st.pick, "a stuck press lets go");
+    // 3. a finger holds the box for as long as it is down (no minute limit); a lost "up" is noticed by other signs
+    await page.mouse.down(); await skew(0); await untilPickDiffers("s1"); const longHeld = await state("s1");
+    await skew(10 * 60000); await skew(5000);
+    assert.equal((await state("s1")).cur, longHeld.cur, "still held ten minutes into a press");
+    await page.evaluate(() => document.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", buttons: 0, bubbles: true })));
+    await skew(15000); st = await state("s1"); assert.equal(st.cur, st.pick, "a move with nothing pressed shows the press was lost");
     await page.mouse.up();
-    console.log("✓ a press that never ends lets go after a minute");
+    console.log("✓ a press holds the box until it ends, however long");
 
-    // 4. typing holds it while the field has focus
+    // 3b. scrolling holds it until the scroll ends
+    await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); (MOUNTED[d._cur] || d).dispatchEvent(new Event("scroll", { bubbles: true })); });
+    await skew(0); await untilPickDiffers("s1"); const scr = await state("s1");
+    await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); (MOUNTED[d._cur] || d).dispatchEvent(new Event("scroll", { bubbles: true })); });
+    assert.equal((await state("s1")).cur, scr.cur, "held while scrolling");
+    await skew(30000); st = await state("s1"); assert.equal(st.cur, st.pick, "released once the scrolling stopped and the wait passed");
+    console.log("✓ scrolling holds the box until it stops");
+
+    // 4. a field with the cursor holds it, however long; text left in it holds it after the cursor is gone; clearing it lets go
     await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); const i = document.createElement("input"); i.id = "typed"; (MOUNTED[d._cur] || d).appendChild(i); i.focus(); });
     await page.keyboard.type("hi"); await skew(15000);
     await untilPickDiffers("s1"); const typed = await state("s1"); await skew(10000);
     assert.equal((await state("s1")).cur, typed.cur, "held while typing");
+    await skew(30 * 60000); await skew(5000);
+    assert.equal((await state("s1")).cur, typed.cur, "still held half an hour into a focused field");
+    await page.evaluate(() => document.getElementById("typed").blur());
+    await skew(60000); await skew(5000);
+    assert.equal((await state("s1")).cur, typed.cur, "held while the typed text is still there");
+    await page.evaluate(() => { const i = document.getElementById("typed"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.keyboard.press("Tab"); await skew(30000); st = await state("s1"); assert.equal(st.cur, st.pick, "released once the text is gone");
     await page.evaluate(() => document.getElementById("typed").remove());
-    await skew(30000); st = await state("s1"); assert.equal(st.cur, st.pick, "released after typing");
-    console.log("✓ typing holds the box");
+    console.log("✓ a field holds the box while it has the cursor or unsent text");
+
+    // 4b. a request a tile sent to the server holds it until it answers
+    await page.evaluate(() => uixAct(document.querySelector('.slot[data-slot="s1"]')._cur, 1));
+    await skew(30000); await untilPickDiffers("s1"); const acting = await state("s1"); await skew(30000);
+    assert.equal((await state("s1")).cur, acting.cur, "held while a request is running");
+    await page.evaluate(() => uixAct(document.querySelector('.slot[data-slot="s1"]')._cur, -1));
+    await skew(30000); st = await state("s1"); assert.equal(st.cur, st.pick, "released once it answered");
+    console.log("✓ a running request holds the box");
 
     // 5. a "tap again" question holds it, and a takeover can't push past it either
     await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); const q = document.createElement("div"); q.className = "msg ask"; q.id = "q"; (MOUNTED[d._cur] || d).appendChild(q); window.__tu = tileUrgent; });
@@ -83,6 +110,37 @@ async function main() {
     st = await state("s1"); assert.equal(st.cur, st.pick, "the takeover goes ahead after the question");
     await page.evaluate(() => { window.tileUrgent = window.__tu; });
     console.log("✓ a pending confirmation holds the box, and a takeover waits too");
+
+    // 5b. no stale takeover: the question stays up for minutes, the urgent signal clears meanwhile, then the question is answered
+    await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); const q = document.createElement("div"); q.className = "msg ask"; q.id = "q"; (MOUNTED[d._cur] || d).appendChild(q); });
+    await untilPickDiffers("s1"); const held2 = await state("s1");
+    await page.evaluate(other => { window.tileUrgent = id => id === other; }, held2.pick); await skew(0);
+    await skew(10 * 60000); await skew(5000);
+    assert.equal((await state("s1")).cur, held2.cur, "a question holds for as long as it is up");
+    await page.evaluate(() => { window.tileUrgent = window.__tu; document.getElementById("q").remove(); });
+    await skew(30000); st = await state("s1"); assert.equal(st.cur, st.pick, "after the question: the turns' pick, not the urgent tile that cleared");
+    console.log("✓ a takeover that cleared while held is not applied afterwards");
+
+    // 5c. a scheduled theme change reloads the dashboard, but not over someone's typing or a question waiting
+    const themeDue = () => page.evaluate(() => { window.__marker = 1; window.activeTheme = () => ({ id: "scheduled-other", values: {} }); });
+    const reloaded = async () => { await page.waitForTimeout(500); return page.evaluate(() => window.__marker !== 1).catch(() => true); };
+    await themeDue();
+    await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); const i = document.createElement("input"); i.id = "typed2"; (MOUNTED[d._cur] || d).appendChild(i); i.focus(); });
+    await page.keyboard.type("note to self"); await page.evaluate(() => { themeTick(); });
+    assert.equal(await reloaded(), false, "no reload while typing");
+    assert.equal(await page.evaluate(() => !!window.shellBusy()), true, "the shell waits too");
+    await page.evaluate(() => document.getElementById("typed2").blur());
+    await page.evaluate(() => { themeTick(); });
+    assert.equal(await reloaded(), false, "no reload while the typed text is unsent");
+    await page.evaluate(() => document.getElementById("typed2").remove());
+    await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="s1"]'); const q = document.createElement("div"); q.className = "msg ask"; q.id = "q2"; (MOUNTED[d._cur] || d).appendChild(q); themeTick(); });
+    assert.equal(await reloaded(), false, "no reload while a question waits for its answer");
+    assert.equal(await page.evaluate(() => !!window.shellBusy()), true, "the shell waits for the question too");
+    await page.evaluate(() => document.getElementById("q2").remove());
+    assert.equal(await page.evaluate(() => !!window.shellBusy()), false, "the shell may go once nothing is in use");
+    await Promise.all([page.waitForNavigation({ timeout: 10000 }), page.evaluate(() => { themeTick(); })]);
+    await until(() => page.evaluate(() => document.querySelectorAll(".slot.stack").length === 2), "dashboard back after the scheduled change");
+    console.log("✓ a scheduled theme change waits for typing and questions, then goes ahead");
 
     // 6. a tap inside a community tile's frame holds it
     await skew(40000); await until(async () => (await state("s2")).cur === "moon_a" || (await skew(5000), false), "moon tile showing");

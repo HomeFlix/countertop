@@ -179,10 +179,13 @@ const TILE_API = {
   // rejects with its error. Nothing happens while editing or previewing.
   async act(action, args){
     if (tileQuiet()) throw new Error("Not while editing or previewing");
-    const r = await fetch("/tile-act/" + encodeURIComponent(this.id), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action, args:args || {}})});
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) throw new Error(j.error || ("error " + r.status));
-    return j;
+    uixAct(this.id, 1);
+    try{
+      const r = await fetch("/tile-act/" + encodeURIComponent(this.id), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action, args:args || {}})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || ("error " + r.status));
+      return j;
+    }finally{ uixAct(this.id, -1); }
   }
 };
 // GET /tile-fetch: the server reads `url` for this kind of tile, if it's on one of the tile's sites. JSON comes back
